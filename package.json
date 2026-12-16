@@ -1,0 +1,40 @@
+{
+  "name": "magic-tower-50",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Remake of Classic 50-Floor Magic Tower (Tower of the Sorcerer) with exact core mechanics and modern QoL",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "electron:dev": "electron .",
+    "dist:zip": "npm run build && electron-builder --win zip"
+  },
+  "build": {
+    "appId": "com.xiaosheng.magictower50",
+    "productName": "MagicTower50",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "win": {
+      "target": [
+        "zip"
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.3"
+  }
+}

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>魔塔 50 层 · Magic Tower 50</title>
+  </head>
+  <body>
+    <div id="app">
+      <aside class="panel panel-left">
+        <div class="brand">
+          <h1>魔塔 50 层</h1>
+          <span class="badge" id="floor-badge">1F</span>
+        </div>
+
+        <section class="card">
+          <h2>勇者属性</h2>
+          <div class="stat-grid">
+            <div class="stat-row"><span>生命 HP</span><strong id="stat-hp">1000</strong></div>
+            <div class="stat-row"><span>攻击 ATK</span><strong id="stat-atk">10</strong></div>
+            <div class="stat-row"><span>防御 DEF</span><strong id="stat-def">10</strong></div>
+            <div class="stat-row"><span>金币 GOLD</span><strong id="stat-gold">0</strong></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>钥匙</h2>
+          <div class="key-grid">
+            <div class="key-item key-yellow"><span>黄</span><strong id="key-yellow">0</strong></div>
+            <div class="key-item key-blue"><span>蓝</span><strong id="key-blue">0</strong></div>
+            <div class="key-item key-red"><span>红</span><strong id="key-red">0</strong></div>
+          </div>
+        </section>
+
+        <section class="card controls-card">
+          <h2>操作</h2>
+          <div class="btn-row">
+            <button id="btn-undo" type="button">撤回 (Z)</button>
+            <button id="btn-restart" type="button">重开 (R)</button>
+          </div>
+          <div class="btn-row">
+            <button id="btn-save" type="button">存档 (S)</button>
+            <button id="btn-load" type="button">读档 (L)</button>
+          </div>
+          <p class="hint">方向键 / WASD 移动，Z 无限撤回，自动实时显伤</p>
+        </section>
+      </aside>
+
+      <main class="stage-wrap">
+        <canvas id="game-canvas" width="528" height="528"></canvas>
+      </main>
+
+      <aside class="panel panel-right">
+        <section class="card">
+          <h2>本层怪物图鉴</h2>
+          <div id="monster-book" class="monster-book"></div>
+        </section>
+
+        <section class="card log-card">
+          <h2>冒险记录</h2>
+          <ul id="event-log" class="event-log"></ul>
+        </section>
+      </aside>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

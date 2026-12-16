@@ -1,6 +1,6 @@
 {
   "name": "magic-tower-50",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Remake of Classic 50-Floor Magic Tower (Tower of the Sorcerer) with exact core mechanics and modern QoL",
   "type": "module",

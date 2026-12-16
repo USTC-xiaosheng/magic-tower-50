@@ -1,12 +1,14 @@
 :root {
   color-scheme: dark;
-  --bg: #0f1117;
-  --panel: #171a23;
-  --card: #1f2431;
-  --border: #2c3345;
+  --bg: #0b0e14;
+  --panel: #141923;
+  --card: #1c2230;
+  --border: #2a3346;
+  --border-gold: rgba(250, 204, 21, 0.28);
   --text: #e5e7eb;
-  --muted: #9ca3af;
+  --muted: #94a3b8;
   --accent: #38bdf8;
+  --gold: #fde68a;
 }
 
 * {
@@ -18,7 +20,7 @@ body {
   margin: 0;
   padding: 0;
   height: 100%;
-  background: var(--bg);
+  background: radial-gradient(circle at 50% 0%, #161d2e 0%, var(--bg) 70%);
   color: var(--text);
   font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
 }
@@ -26,7 +28,7 @@ body {
 #app {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 280px auto 340px;
+  grid-template-columns: 280px auto 350px;
   gap: 20px;
   justify-content: center;
   align-items: start;
@@ -49,7 +51,16 @@ body {
 .brand h1 {
   margin: 0;
   font-size: 21px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
+  color: var(--gold);
+}
+
+.subtitle {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  color: var(--muted);
+  margin-top: 2px;
 }
 
 .badge {
@@ -60,6 +71,7 @@ body {
   padding: 4px 10px;
   font-weight: 700;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .card {
@@ -67,6 +79,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 12px 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
 }
 
 .card h2 {
@@ -105,7 +118,7 @@ body {
 }
 
 .equip-pill {
-  background: #141824;
+  background: #121722;
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 6px 8px;
@@ -120,7 +133,7 @@ body {
 }
 
 .equip-pill strong {
-  color: #fde68a;
+  color: var(--gold);
   font-size: 12px;
 }
 
@@ -180,18 +193,19 @@ body {
 }
 
 button {
-  background: #252c3d;
+  background: #22293a;
   color: var(--text);
-  border: 1px solid #39435c;
+  border: 1px solid #36415a;
   border-radius: 8px;
-  padding: 8px 10px;
+  padding: 7px 10px;
   font-size: 13px;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 button:hover:not(:disabled) {
-  background: #313b52;
+  background: #2d374e;
+  border-color: #4b5a7c;
 }
 
 button:disabled {
@@ -199,8 +213,14 @@ button:disabled {
   cursor: not-allowed;
 }
 
+button.btn-active {
+  background: #173549;
+  border-color: #38bdf8;
+  color: #e0f2fe;
+}
+
 .btn-secondary {
-  background: #1c2230;
+  background: #191f2d;
   color: var(--muted);
 }
 
@@ -213,22 +233,25 @@ button:disabled {
 
 .stage-wrap {
   position: relative;
-  background: var(--panel);
-  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #1a2130 0%, #121620 100%);
+  border: 1px solid var(--border-gold);
   border-radius: 14px;
   padding: 14px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
 }
 
 #game-canvas {
   display: block;
   border-radius: 6px;
+  cursor: pointer;
+  image-rendering: pixelated;
 }
 
 .modal {
   position: absolute;
   inset: 14px;
-  background: rgba(10, 12, 18, 0.82);
+  background: rgba(8, 10, 16, 0.84);
+  backdrop-filter: blur(3px);
   border-radius: 8px;
   display: flex;
   align-items: center;
@@ -244,17 +267,17 @@ button:disabled {
 .modal-card {
   width: 100%;
   max-width: 390px;
-  background: #181d29;
-  border: 1px solid #3b4661;
+  background: #161c28;
+  border: 1px solid var(--border-gold);
   border-radius: 12px;
   padding: 18px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
 }
 
 .modal-card h3 {
   margin: 0 0 8px;
   font-size: 16px;
-  color: #fde68a;
+  color: var(--gold);
 }
 
 .modal-sub {
@@ -280,7 +303,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 350px;
+  max-height: 365px;
   overflow-y: auto;
 }
 
@@ -297,6 +320,23 @@ button:disabled {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 4px;
+  gap: 8px;
+}
+
+.monster-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.monster-icon {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+  background: #111622;
+  border: 1px solid #2d374e;
+  border-radius: 4px;
+  padding: 2px;
 }
 
 .monster-name {
@@ -333,7 +373,7 @@ button:disabled {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 220px;
+  max-height: 225px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -346,4 +386,10 @@ button:disabled {
   background: var(--card);
   padding: 6px 8px;
   border-radius: 6px;
+  border-left: 2px solid #334155;
+}
+
+.event-log li:first-child {
+  border-left-color: var(--accent);
+  color: #f8fafc;
 }

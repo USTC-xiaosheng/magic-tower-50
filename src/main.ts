@@ -8,7 +8,7 @@ import { localStorageAdapter } from './core/storage';
 import type { Direction, GameAction, GameState, MonsterDef, Position } from './core/types';
 import { BOARD_SIZE, FLOOR_DEFS } from './data/floors';
 import { MONSTERS } from './data/monsters';
-import { type DoorAnim, renderBoard } from './render/canvasRenderer';
+import { type DoorAnim, type FloorBanner, renderBoard } from './render/canvasRenderer';
 import { cutscene } from './render/cutscene';
 import { getSpriteUrl, preloadSprites } from './render/spriteAtlas';
 import { vfx } from './render/vfx';
@@ -54,6 +54,7 @@ let hoverTile: Position | null = null;
 let hoverPath: Position[] = [];
 let autoWalkQueue: Direction[] = [];
 let autoWalkTimer: number | null = null;
+let floorBanner: FloorBanner | null = null;
 
 // Smooth hero interpolation & 4-frame door animations
 let heroVisualPos = { x: state.hero.pos.x, y: state.hero.pos.y };
@@ -66,6 +67,38 @@ let walkTween: {
   duration: number;
 } | null = null;
 let doorAnims: DoorAnim[] = [];
+
+function bindStaticUiIcons(): void {
+  const iconMap: Array<[string, string]> = [
+    ['hero-portrait', 'player_icon'],
+    ['icon-hp', 'potion_red'],
+    ['icon-atk', 'gem_red'],
+    ['icon-def', 'gem_blue'],
+    ['icon-weapon', 'sword_iron'],
+    ['icon-shield', 'shield_iron'],
+    ['icon-key-yellow', 'key_yellow'],
+    ['icon-key-blue', 'key_blue'],
+    ['icon-key-red', 'key_red'],
+    ['icon-compass', 'compass'],
+    ['icon-book', 'book'],
+    ['icon-notepad', 'notepad'],
+  ];
+  for (const [elId, spriteKey] of iconMap) {
+    const img = document.getElementById(elId) as HTMLImageElement | null;
+    if (img) img.src = getSpriteUrl(spriteKey);
+  }
+}
+
+function showFloorBanner(floorNum: number): void {
+  const def = FLOOR_DEFS[floorNum];
+  const label = def ? def.name.replace(/^\d+F\s*·\s*/, '') : `第 ${floorNum} 层`;
+  floorBanner = {
+    subtitle: `FLOOR ${String(floorNum).padStart(2, '0')}`,
+    title: label,
+    startAt: performance.now(),
+    duration: 1650,
+  };
+}
 
 function snapHeroVisual(): void {
   walkTween = null;
@@ -99,13 +132,14 @@ function triggerFeedback(prev: GameState, next: GameState, action: GameAction): 
   if (action.type === 'RESTART') {
     snapHeroVisual();
     doorAnims = [];
+    showFloorBanner(next.hero.floor);
     sound.playStairs();
     return;
   }
   if (action.type === 'SHOP_BUY') {
     if (next.hero.shopCount > prev.hero.shopCount) {
       sound.playShopBuy();
-      vfx.spawnBurst(next.hero.pos.x, next.hero.pos.y, '#facc15', 14);
+      vfx.spawnBurst(next.hero.pos.x, next.hero.pos.y, '#facc15', 16);
     } else {
       sound.playBlocked();
     }
@@ -115,8 +149,9 @@ function triggerFeedback(prev: GameState, next: GameState, action: GameAction): 
     if (next.hero.floor !== prev.hero.floor) {
       snapHeroVisual();
       doorAnims = [];
+      showFloorBanner(next.hero.floor);
       sound.playStairs();
-      vfx.spawnBurst(next.hero.pos.x, next.hero.pos.y, '#38bdf8', 14);
+      vfx.spawnBurst(next.hero.pos.x, next.hero.pos.y, '#e7c278', 14);
     } else {
       sound.playBlocked();
     }
@@ -128,6 +163,7 @@ function triggerFeedback(prev: GameState, next: GameState, action: GameAction): 
   if (next.hero.floor !== prev.hero.floor) {
     snapHeroVisual();
     doorAnims = [];
+    showFloorBanner(next.hero.floor);
     sound.playStairs();
     vfx.spawnBurst(next.hero.pos.x, next.hero.pos.y, '#fde047', 14);
     return;
@@ -194,7 +230,7 @@ function triggerFeedback(prev: GameState, next: GameState, action: GameAction): 
       const isBoss = Boolean(monster?.isBoss);
       vfx.spawnSlash(tx, ty, isBoss ? '#f43f5e' : '#fef08a');
       vfx.spawnBurst(tx, ty, monster?.color ?? '#f87171', isBoss ? 24 : 14);
-      vfx.spawnText(tx, ty, dmg > 0 ? `-${dmg}` : '无伤!', dmg > 0 ? '#f87171' : '#4ade80');
+      vfx.spawnText(tx, ty, dmg > 0 ? `-${dmg}` : '无伤!', dmg > 0 ? '#f87171' : '#86efac');
       if (isBoss) {
         sound.playFanfare();
         vfx.triggerShake(6, 260);
@@ -248,12 +284,12 @@ function triggerFeedback(prev: GameState, next: GameState, action: GameAction): 
     case 'potion_blue':
       sound.playPotion();
       vfx.spawnBurst(tx, ty, prevTile.kind === 'potion_red' ? '#f87171' : '#60a5fa', 12);
-      vfx.spawnText(tx, ty, `+${next.hero.hp - prev.hero.hp} HP`, '#4ade80');
+      vfx.spawnText(tx, ty, `+${next.hero.hp - prev.hero.hp} HP`, '#86efac');
       return;
     case 'compass':
       sound.playFanfare();
       vfx.spawnBurst(tx, ty, '#38bdf8', 18);
-      vfx.spawnText(tx, ty, '获得风之罗盘!', '#7dd3fc');
+      vfx.spawnText(tx, ty, '获得风之罗盘!', '#f3dba2');
       return;
     case 'notepad':
       sound.playPickupGem();
@@ -365,7 +401,7 @@ function renderModals(): void {
     const canAfford = state.hero.gold >= price;
 
     shopTitle.textContent = offer.title;
-    shopPriceLine.textContent = `当前强化费用：${price} 金币（下次：${nextPrice} 金币，持有：${state.hero.gold} 金币）`;
+    shopPriceLine.textContent = `当前祭坛贡金：${price} 金币（下次：${nextPrice} 金币，持有：${state.hero.gold} 金币）`;
     shopBuyHp.textContent = `[1] 生命 +${offer.hpGain}（${price}G）`;
     shopBuyAtk.textContent = `[2] 攻击 +${offer.atkGain}（${price}G）`;
     shopBuyDef.textContent = `[3] 防御 +${offer.defGain}（${price}G）`;
@@ -443,7 +479,7 @@ function renderUI(): void {
 
   const monsters = collectFloorMonsters(state);
   if (monsters.length === 0) {
-    monsterBook.innerHTML = '<div class="monster-row">本层怪物已清空。</div>';
+    monsterBook.innerHTML = '<div class="monster-row">本层魔物已尽数肃清。</div>';
   } else {
     monsterBook.innerHTML = monsters
       .map((m) => {
@@ -537,6 +573,7 @@ function doLoad(): void {
   sound.playStairs();
   state = { ...loaded, logs: ['已读取快速存档。', ...loaded.logs] };
   snapHeroVisual();
+  showFloorBanner(state.hero.floor);
   updateHoverPath();
   renderUI();
 }
@@ -639,7 +676,6 @@ window.addEventListener('keydown', (e) => {
 cutscene.bindUiSync(renderUI);
 
 function frameLoop(now: number): void {
-  // Update hero smooth walk tween
   let heroWalking = false;
   if (walkTween) {
     const t = Math.min(1, (now - walkTween.startAt) / walkTween.duration);
@@ -656,8 +692,10 @@ function frameLoop(now: number): void {
     heroWalking = true;
   }
 
-  // Prune completed 4-frame door animations
   doorAnims = doorAnims.filter((d) => now - d.startAt < d.duration);
+  if (floorBanner && now - floorBanner.startAt >= floorBanner.duration) {
+    floorBanner = null;
+  }
 
   renderBoard(canvas, state, {
     now,
@@ -666,6 +704,7 @@ function frameLoop(now: number): void {
     heroVisualPos,
     heroWalking,
     doorAnims,
+    floorBanner,
     cutsceneOverlay: cutscene.overlay,
   });
 
@@ -673,6 +712,8 @@ function frameLoop(now: number): void {
 }
 
 void preloadSprites().then(() => {
+  bindStaticUiIcons();
+  showFloorBanner(state.hero.floor);
   renderUI();
   requestAnimationFrame(frameLoop);
 });

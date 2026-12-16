@@ -3,39 +3,54 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>魔塔 50 层 · Magic Tower 50</title>
+    <title>魔塔 · 五十层 — Dark Fantasy HD Remake</title>
   </head>
   <body>
     <div id="app">
       <aside class="panel panel-left">
-        <div class="brand">
-          <div>
-            <h1>魔塔 50 层</h1>
-            <span class="subtitle">CLASSIC 50F · v0.4.0</span>
+        <div class="crest-banner">
+          <img id="hero-portrait" class="hero-portrait" alt="勇者" />
+          <div class="crest-meta">
+            <h1>魔塔 · 五十层</h1>
+            <div class="floor-plate" id="floor-badge">1F · 魔塔入口</div>
           </div>
-          <span class="badge" id="floor-badge">1F</span>
         </div>
 
-        <section class="card">
-          <h2>勇者属性</h2>
+        <section class="tablet">
+          <h2><span>勇者状态</span></h2>
           <div class="stat-grid">
-            <div class="stat-row"><span>生命 HP</span><strong id="stat-hp">1000</strong></div>
-            <div class="stat-row"><span>攻击 ATK</span><strong id="stat-atk">10</strong></div>
-            <div class="stat-row"><span>防御 DEF</span><strong id="stat-def">10</strong></div>
-            <div class="stat-row"><span>金币 GOLD</span><strong id="stat-gold">0</strong></div>
+            <div class="stat-row stat-hp"><span>生命</span><strong id="stat-hp">1000</strong></div>
+            <div class="stat-row stat-atk"><span>攻击</span><strong id="stat-atk">10</strong></div>
+            <div class="stat-row stat-def"><span>防御</span><strong id="stat-def">10</strong></div>
+            <div class="stat-row stat-gold"><span>金币</span><strong id="stat-gold">0</strong></div>
           </div>
           <div class="equip-grid">
-            <div class="equip-pill"><span>武器</span><strong id="equip-weapon">无</strong></div>
-            <div class="equip-pill"><span>盾牌</span><strong id="equip-shield">无</strong></div>
+            <div class="equip-slot">
+              <span class="slot-label">武器</span>
+              <strong id="equip-weapon">无</strong>
+            </div>
+            <div class="equip-slot">
+              <span class="slot-label">盾牌</span>
+              <strong id="equip-shield">无</strong>
+            </div>
           </div>
         </section>
 
-        <section class="card">
-          <h2>钥匙与宝物</h2>
+        <section class="tablet">
+          <h2><span>钥匙与秘宝</span></h2>
           <div class="key-grid">
-            <div class="key-item key-yellow"><span>黄</span><strong id="key-yellow">0</strong></div>
-            <div class="key-item key-blue"><span>蓝</span><strong id="key-blue">0</strong></div>
-            <div class="key-item key-red"><span>红</span><strong id="key-red">0</strong></div>
+            <div class="key-slot key-yellow">
+              <img id="icon-key-yellow" class="key-icon" alt="黄钥匙" />
+              <strong id="key-yellow">0</strong>
+            </div>
+            <div class="key-slot key-blue">
+              <img id="icon-key-blue" class="key-icon" alt="蓝钥匙" />
+              <strong id="key-blue">0</strong>
+            </div>
+            <div class="key-slot key-red">
+              <img id="icon-key-red" class="key-icon" alt="红钥匙" />
+              <strong id="key-red">0</strong>
+            </div>
           </div>
           <div class="relic-row">
             <span id="relic-compass" class="relic-chip">风之罗盘</span>
@@ -44,68 +59,70 @@
           </div>
         </section>
 
-        <section class="card">
-          <h2>风之罗盘（已达楼层）</h2>
+        <section class="tablet">
+          <h2><span>风之罗盘</span></h2>
           <div id="floor-warp" class="floor-warp"></div>
-          <p id="compass-lock-hint" class="hint">在 1F 左下角密室拾取风之罗盘后解锁传送</p>
+          <p id="compass-lock-hint" class="hint">于 1F 密室拾取风之罗盘后解锁传送</p>
         </section>
 
-        <section class="card controls-card">
-          <h2>操作与视听</h2>
+        <section class="tablet controls-tablet">
+          <h2><span>卷轴与音律</span></h2>
           <div class="btn-row">
-            <button id="btn-sfx" class="btn-active" type="button">音效: 开</button>
-            <button id="btn-bgm" type="button">音乐: 关</button>
+            <button id="btn-sfx" class="btn-active" type="button">音效 · 开</button>
+            <button id="btn-bgm" type="button">乐章 · 关</button>
           </div>
           <div class="btn-row">
-            <button id="btn-undo" type="button">撤回 (Z)</button>
-            <button id="btn-restart" type="button">重开 (R)</button>
+            <button id="btn-undo" type="button">时光回溯 (Z)</button>
+            <button id="btn-restart" type="button">重入魔塔 (R)</button>
           </div>
           <div class="btn-row">
-            <button id="btn-save" type="button">存档 (F5)</button>
-            <button id="btn-load" type="button">读档 (F9)</button>
+            <button id="btn-save" type="button">刻印存档 (F5)</button>
+            <button id="btn-load" type="button">唤醒存档 (F9)</button>
           </div>
-          <p class="hint">方向键 / WASD 或鼠标点击寻路，Z 无限撤回</p>
+          <p class="hint">方向键 / WASD 或鼠标点击安全寻路</p>
         </section>
       </aside>
 
-      <main class="stage-wrap">
-        <canvas id="game-canvas" width="704" height="704"></canvas>
+      <main class="stage-frame">
+        <div class="stage-inner">
+          <canvas id="game-canvas" width="704" height="704"></canvas>
 
-        <div id="shop-modal" class="modal hidden" role="dialog" aria-modal="true">
-          <div class="modal-card">
-            <h3 id="shop-title">4F · 贪婪之神祭坛</h3>
-            <p class="modal-sub" id="shop-price-line"></p>
-            <div class="modal-actions">
-              <button id="shop-buy-hp" type="button"></button>
-              <button id="shop-buy-atk" type="button"></button>
-              <button id="shop-buy-def" type="button"></button>
-              <button id="shop-close" class="btn-secondary" type="button">离开祭坛 (Esc)</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="dialog-modal" class="modal modal-bottom hidden" role="dialog" aria-modal="true">
-          <div class="modal-card dialog-card">
-            <div class="dialog-header">
-              <img id="dialog-portrait" class="dialog-portrait hidden" alt="" />
-              <div>
-                <h3 id="dialog-speaker">对话</h3>
-                <p class="modal-body" id="dialog-text"></p>
+          <div id="shop-modal" class="modal hidden" role="dialog" aria-modal="true">
+            <div class="modal-card">
+              <h3 id="shop-title">4F · 贪婪之神祭坛</h3>
+              <p class="modal-sub" id="shop-price-line"></p>
+              <div class="modal-actions">
+                <button id="shop-buy-hp" type="button"></button>
+                <button id="shop-buy-atk" type="button"></button>
+                <button id="shop-buy-def" type="button"></button>
+                <button id="shop-close" class="btn-secondary" type="button">离开祭坛 (Esc)</button>
               </div>
             </div>
-            <div id="dialog-choices" class="modal-actions"></div>
+          </div>
+
+          <div id="dialog-modal" class="modal modal-bottom hidden" role="dialog" aria-modal="true">
+            <div class="modal-card dialog-card">
+              <div class="dialog-header">
+                <img id="dialog-portrait" class="dialog-portrait hidden" alt="" />
+                <div class="dialog-copy">
+                  <h3 id="dialog-speaker">对话</h3>
+                  <p class="modal-body" id="dialog-text"></p>
+                </div>
+              </div>
+              <div id="dialog-choices" class="modal-actions"></div>
+            </div>
           </div>
         </div>
       </main>
 
       <aside class="panel panel-right">
-        <section class="card">
-          <h2>本层怪物图鉴</h2>
+        <section class="tablet">
+          <h2><span>本层魔物图鉴</span></h2>
           <div id="monster-book" class="monster-book"></div>
         </section>
 
-        <section class="card log-card">
-          <h2>冒险记录</h2>
+        <section class="tablet log-tablet">
+          <h2><span>冒险手记</span></h2>
           <ul id="event-log" class="event-log"></ul>
         </section>
       </aside>

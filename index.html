@@ -21,6 +21,10 @@
             <div class="stat-row"><span>防御 DEF</span><strong id="stat-def">10</strong></div>
             <div class="stat-row"><span>金币 GOLD</span><strong id="stat-gold">0</strong></div>
           </div>
+          <div class="equip-grid">
+            <div class="equip-pill"><span>武器</span><strong id="equip-weapon">无</strong></div>
+            <div class="equip-pill"><span>盾牌</span><strong id="equip-shield">无</strong></div>
+          </div>
         </section>
 
         <section class="card">
@@ -32,6 +36,11 @@
           </div>
         </section>
 
+        <section class="card">
+          <h2>风之罗盘（已达楼层）</h2>
+          <div id="floor-warp" class="floor-warp"></div>
+        </section>
+
         <section class="card controls-card">
           <h2>操作</h2>
           <div class="btn-row">
@@ -39,15 +48,36 @@
             <button id="btn-restart" type="button">重开 (R)</button>
           </div>
           <div class="btn-row">
-            <button id="btn-save" type="button">存档 (S)</button>
-            <button id="btn-load" type="button">读档 (L)</button>
+            <button id="btn-save" type="button">存档 (F5)</button>
+            <button id="btn-load" type="button">读档 (F9)</button>
           </div>
-          <p class="hint">方向键 / WASD 移动，Z 无限撤回，自动实时显伤</p>
+          <p class="hint">方向键 / WASD 移动，Z 无限撤回，实时显伤与临界值</p>
         </section>
       </aside>
 
       <main class="stage-wrap">
         <canvas id="game-canvas" width="528" height="528"></canvas>
+
+        <div id="shop-modal" class="modal hidden" role="dialog" aria-modal="true">
+          <div class="modal-card">
+            <h3 id="shop-title">4F · 贪婪之神祭坛</h3>
+            <p class="modal-sub" id="shop-price-line"></p>
+            <div class="modal-actions">
+              <button id="shop-buy-hp" type="button"></button>
+              <button id="shop-buy-atk" type="button"></button>
+              <button id="shop-buy-def" type="button"></button>
+              <button id="shop-close" class="btn-secondary" type="button">离开祭坛 (Esc)</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="dialog-modal" class="modal hidden" role="dialog" aria-modal="true">
+          <div class="modal-card">
+            <h3 id="dialog-speaker">对话</h3>
+            <p class="modal-body" id="dialog-text"></p>
+            <div id="dialog-choices" class="modal-actions"></div>
+          </div>
+        </div>
       </main>
 
       <aside class="panel panel-right">

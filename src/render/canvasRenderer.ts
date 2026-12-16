@@ -44,6 +44,115 @@ function drawBaseFloor(ctx: CanvasRenderingContext2D, x: number, y: number, alt:
   ctx.strokeRect(x + 0.5, y + 0.5, TILE_PX - 1, TILE_PX - 1);
 }
 
+function drawWall(ctx: CanvasRenderingContext2D, x: number, y: number, hidden: boolean): void {
+  ctx.fillStyle = '#384152';
+  ctx.fillRect(x + 1, y + 1, TILE_PX - 2, TILE_PX - 2);
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(x + 3, y + 3, TILE_PX - 6, 10);
+  ctx.strokeStyle = '#1e2430';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x + 1.5, y + 1.5, TILE_PX - 3, TILE_PX - 3);
+
+  // Subtle crack line on hidden walls so observant players can spot them
+  if (hidden) {
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 16, y + 14);
+    ctx.lineTo(x + 24, y + 24);
+    ctx.lineTo(x + 20, y + 34);
+    ctx.stroke();
+  }
+}
+
+function drawIronDoor(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(x + 4, y + 4, TILE_PX - 8, TILE_PX - 8);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(x + 5, y + 5, TILE_PX - 10, TILE_PX - 10);
+
+  // Vertical iron bars
+  ctx.lineWidth = 2;
+  for (let i = 1; i <= 3; i++) {
+    const bx = x + 6 + ((TILE_PX - 12) * i) / 4;
+    ctx.beginPath();
+    ctx.moveTo(bx, y + 6);
+    ctx.lineTo(bx, y + TILE_PX - 6);
+    ctx.stroke();
+  }
+}
+
+function drawShop(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.fillStyle = '#312e81';
+  ctx.beginPath();
+  ctx.roundRect(x + 4, y + 4, TILE_PX - 8, TILE_PX - 8, 8);
+  ctx.fill();
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#fde68a';
+  ctx.font = 'bold 18px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('店', x + TILE_PX / 2, y + TILE_PX / 2 + 1);
+}
+
+function drawNpc(ctx: CanvasRenderingContext2D, x: number, y: number, npcId?: string): void {
+  let glyph = '人';
+  let fill = '#38bdf8';
+  if (npcId?.startsWith('thief')) {
+    glyph = '偷';
+    fill = '#a855f7';
+  } else if (npcId?.startsWith('oldman')) {
+    glyph = '老';
+    fill = '#e2e8f0';
+  } else if (npcId?.startsWith('merchant')) {
+    glyph = '商';
+    fill = '#f59e0b';
+  }
+
+  const cx = x + TILE_PX / 2;
+  const cy = y + TILE_PX / 2;
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 15px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(glyph, cx, cy + 1);
+}
+
+function drawEquipment(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  bg: string,
+  border: string,
+  glyph: string,
+): void {
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(x + 7, y + 7, TILE_PX - 14, TILE_PX - 14, 8);
+  ctx.fill();
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 17px "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(glyph, x + TILE_PX / 2, y + TILE_PX / 2 + 1);
+}
+
 function drawTile(
   ctx: CanvasRenderingContext2D,
   tile: Tile,
@@ -56,13 +165,11 @@ function drawTile(
       return;
 
     case 'wall':
-      ctx.fillStyle = '#384152';
-      ctx.fillRect(x + 1, y + 1, TILE_PX - 2, TILE_PX - 2);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(x + 3, y + 3, TILE_PX - 6, 10);
-      ctx.strokeStyle = '#1e2430';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(x + 1.5, y + 1.5, TILE_PX - 3, TILE_PX - 3);
+      drawWall(ctx, x, y, false);
+      return;
+
+    case 'wall_hidden':
+      drawWall(ctx, x, y, true);
       return;
 
     case 'door_yellow':
@@ -73,6 +180,9 @@ function drawTile(
       return;
     case 'door_red':
       drawDoor(ctx, x, y, '#ef4444', '#7f1d1d');
+      return;
+    case 'door_iron':
+      drawIronDoor(ctx, x, y);
       return;
 
     case 'key_yellow':
@@ -99,6 +209,21 @@ function drawTile(
       drawCircleItem(ctx, x, y, '#2563eb', '大');
       return;
 
+    case 'sword_iron':
+      drawEquipment(ctx, x, y, '#dc2626', '#fde047', '剑');
+      return;
+    case 'shield_iron':
+      drawEquipment(ctx, x, y, '#0284c7', '#bae6fd', '盾');
+      return;
+
+    case 'shop':
+      drawShop(ctx, x, y);
+      return;
+
+    case 'npc':
+      drawNpc(ctx, x, y, tile.npcId);
+      return;
+
     case 'stairs_up':
       drawStairs(ctx, x, y, '上', '#fde047');
       return;
@@ -116,6 +241,12 @@ function drawTile(
       ctx.roundRect(x + 6, y + 5, TILE_PX - 12, TILE_PX - 16, 8);
       ctx.fill();
 
+      if (monster.isBoss) {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
       ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 16px "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
@@ -125,7 +256,7 @@ function drawTile(
       // Real-time damage badge on monster tile
       const dmgText =
         preview.damage === Number.POSITIVE_INFINITY ? '∞' : String(preview.damage);
-      let dmgBg = '#166534'; // safe / low
+      let dmgBg = '#166534';
       if (!preview.canWin) {
         dmgBg = '#991b1b';
       } else if (preview.damage > state.hero.hp * 0.35) {

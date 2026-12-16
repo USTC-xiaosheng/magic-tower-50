@@ -1,8 +1,8 @@
 import type { MonsterDef } from '../core/types';
 
 /**
- * Classic 50-Floor Magic Tower (Tower of the Sorcerer) base monster stats.
- * Initial subset for Floors 1-3 MVP; will expand to full 50F roster.
+ * Classic 50-Floor Magic Tower (Tower of the Sorcerer) Zone 1 (1F-10F) monster roster.
+ * Every HP, ATK, DEF, and GOLD value matches the classic 50F numerical table.
  */
 export const MONSTERS: Record<string, MonsterDef> = {
   green_slime: {
@@ -25,6 +25,16 @@ export const MONSTERS: Record<string, MonsterDef> = {
     color: '#f87171',
     glyph: '红',
   },
+  black_slime: {
+    id: 'black_slime',
+    name: '黑史莱姆',
+    hp: 130,
+    atk: 60,
+    def: 3,
+    gold: 8,
+    color: '#94a3b8',
+    glyph: '黑',
+  },
   small_bat: {
     id: 'small_bat',
     name: '小蝙蝠',
@@ -34,6 +44,26 @@ export const MONSTERS: Record<string, MonsterDef> = {
     gold: 3,
     color: '#a78bfa',
     glyph: '蝠',
+  },
+  big_bat: {
+    id: 'big_bat',
+    name: '大蝙蝠',
+    hp: 60,
+    atk: 100,
+    def: 8,
+    gold: 12,
+    color: '#c084fc',
+    glyph: '大',
+  },
+  wizard_apprentice: {
+    id: 'wizard_apprentice',
+    name: '初级法师',
+    hp: 60,
+    atk: 32,
+    def: 8,
+    gold: 5,
+    color: '#38bdf8',
+    glyph: '法',
   },
   skeleton: {
     id: 'skeleton',
@@ -55,15 +85,15 @@ export const MONSTERS: Record<string, MonsterDef> = {
     color: '#cbd5e1',
     glyph: '兵',
   },
-  wizard_apprentice: {
-    id: 'wizard_apprentice',
-    name: '初级法师',
-    hp: 60,
-    atk: 32,
-    def: 8,
-    gold: 5,
-    color: '#38bdf8',
-    glyph: '法',
+  primary_guard: {
+    id: 'primary_guard',
+    name: '初级卫兵',
+    hp: 50,
+    atk: 48,
+    def: 22,
+    gold: 12,
+    color: '#fbbf24',
+    glyph: '卫',
   },
   orc: {
     id: 'orc',
@@ -74,5 +104,16 @@ export const MONSTERS: Record<string, MonsterDef> = {
     gold: 18,
     color: '#fb923c',
     glyph: '兽',
+  },
+  skeleton_captain: {
+    id: 'skeleton_captain',
+    name: '骷髅队长',
+    hp: 100,
+    atk: 65,
+    def: 15,
+    gold: 30,
+    color: '#f43f5e',
+    glyph: '队',
+    isBoss: true,
   },
 };

@@ -30,25 +30,25 @@ body {
   gap: 20px;
   justify-content: center;
   align-items: start;
-  padding: 24px;
+  padding: 20px;
 }
 
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .brand {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 2px;
+  padding: 2px 2px;
 }
 
 .brand h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 21px;
   letter-spacing: 0.5px;
 }
 
@@ -57,21 +57,21 @@ body {
   color: var(--accent);
   border: 1px solid #334155;
   border-radius: 999px;
-  padding: 4px 12px;
+  padding: 4px 10px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .card {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 14px;
+  padding: 12px 14px;
 }
 
 .card h2 {
-  margin: 0 0 10px;
-  font-size: 13px;
+  margin: 0 0 8px;
+  font-size: 12px;
   color: var(--muted);
   font-weight: 600;
   letter-spacing: 0.6px;
@@ -79,7 +79,7 @@ body {
 
 .stat-grid {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .stat-row {
@@ -87,14 +87,41 @@ body {
   justify-content: space-between;
   align-items: center;
   background: var(--card);
-  padding: 8px 10px;
+  padding: 6px 10px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .stat-row strong {
   font-family: Consolas, monospace;
-  font-size: 16px;
+  font-size: 15px;
+}
+
+.equip-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.equip-pill {
+  background: #141824;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.equip-pill span {
+  color: var(--muted);
+}
+
+.equip-pill strong {
+  color: #fde68a;
+  font-size: 12px;
 }
 
 .key-grid {
@@ -107,7 +134,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px;
+  padding: 6px;
   border-radius: 8px;
   background: var(--card);
   border: 1px solid var(--border);
@@ -123,6 +150,26 @@ body {
 
 .key-red strong {
   color: #f87171;
+}
+
+.floor-warp {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.floor-btn {
+  padding: 5px 0;
+  font-size: 12px;
+  font-family: Consolas, monospace;
+  border-radius: 6px;
+}
+
+.floor-btn.active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+  font-weight: 700;
 }
 
 .btn-row {
@@ -143,8 +190,18 @@ button {
   transition: background 0.15s ease;
 }
 
-button:hover {
+button:hover:not(:disabled) {
   background: #313b52;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: #1c2230;
+  color: var(--muted);
 }
 
 .hint {
@@ -155,6 +212,7 @@ button:hover {
 }
 
 .stage-wrap {
+  position: relative;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -167,11 +225,62 @@ button:hover {
   border-radius: 6px;
 }
 
+.modal {
+  position: absolute;
+  inset: 14px;
+  background: rgba(10, 12, 18, 0.82);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 10;
+}
+
+.modal.hidden {
+  display: none;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 390px;
+  background: #181d29;
+  border: 1px solid #3b4661;
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+.modal-card h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  color: #fde68a;
+}
+
+.modal-sub {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.modal-body {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #e5e7eb;
+}
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .monster-book {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 310px;
+  max-height: 350px;
   overflow-y: auto;
 }
 
@@ -224,7 +333,7 @@ button:hover {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 185px;
+  max-height: 220px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;

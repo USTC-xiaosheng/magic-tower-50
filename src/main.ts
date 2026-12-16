@@ -1,6 +1,7 @@
 import './styles.css';
 import { simulateCombat } from './core/combat';
 import { createInitialState, step } from './core/engine';
+import { getShopPrice } from './core/shop';
 import { localStorageAdapter } from './core/storage';
 import type { Direction, GameState, MonsterDef } from './core/types';
 import { FLOOR_DEFS } from './data/floors';
@@ -13,11 +14,27 @@ const statHp = document.getElementById('stat-hp')!;
 const statAtk = document.getElementById('stat-atk')!;
 const statDef = document.getElementById('stat-def')!;
 const statGold = document.getElementById('stat-gold')!;
+const equipWeapon = document.getElementById('equip-weapon')!;
+const equipShield = document.getElementById('equip-shield')!;
 const keyYellow = document.getElementById('key-yellow')!;
 const keyBlue = document.getElementById('key-blue')!;
 const keyRed = document.getElementById('key-red')!;
+const floorWarp = document.getElementById('floor-warp')!;
 const monsterBook = document.getElementById('monster-book')!;
 const eventLog = document.getElementById('event-log')!;
+
+const shopModal = document.getElementById('shop-modal')!;
+const shopTitle = document.getElementById('shop-title')!;
+const shopPriceLine = document.getElementById('shop-price-line')!;
+const shopBuyHp = document.getElementById('shop-buy-hp') as HTMLButtonElement;
+const shopBuyAtk = document.getElementById('shop-buy-atk') as HTMLButtonElement;
+const shopBuyDef = document.getElementById('shop-buy-def') as HTMLButtonElement;
+const shopClose = document.getElementById('shop-close') as HTMLButtonElement;
+
+const dialogModal = document.getElementById('dialog-modal')!;
+const dialogSpeaker = document.getElementById('dialog-speaker')!;
+const dialogText = document.getElementById('dialog-text')!;
+const dialogChoices = document.getElementById('dialog-choices')!;
 
 let state: GameState = createInitialState();
 
@@ -37,6 +54,76 @@ function collectFloorMonsters(s: GameState): MonsterDef[] {
   return list.sort((a, b) => a.hp - b.hp);
 }
 
+function renderFloorWarp(): void {
+  floorWarp.innerHTML = '';
+  for (let f = 1; f <= state.hero.maxFloor; f++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `floor-btn${f === state.hero.floor ? ' active' : ''}`;
+    btn.textContent = `${f}F`;
+    btn.addEventListener('click', () => {
+      state = step(state, { type: 'WARP_FLOOR', floor: f });
+      renderUI();
+    });
+    floorWarp.appendChild(btn);
+  }
+}
+
+function renderModals(): void {
+  if (state.activeShop) {
+    const offer = state.activeShop;
+    const price = getShopPrice(state.hero.shopCount);
+    const nextPrice = getShopPrice(state.hero.shopCount + 1);
+    const canAfford = state.hero.gold >= price;
+
+    shopTitle.textContent = offer.title;
+    shopPriceLine.textContent = `当前强化费用：${price} 金币（下次：${nextPrice} 金币，持有：${state.hero.gold} 金币）`;
+    shopBuyHp.textContent = `[1] 生命 +${offer.hpGain}（${price}G）`;
+    shopBuyAtk.textContent = `[2] 攻击 +${offer.atkGain}（${price}G）`;
+    shopBuyDef.textContent = `[3] 防御 +${offer.defGain}（${price}G）`;
+    shopBuyHp.disabled = !canAfford;
+    shopBuyAtk.disabled = !canAfford;
+    shopBuyDef.disabled = !canAfford;
+    shopModal.classList.remove('hidden');
+  } else {
+    shopModal.classList.add('hidden');
+  }
+
+  if (state.activeDialog) {
+    dialogSpeaker.textContent = state.activeDialog.speaker;
+    dialogText.textContent = state.activeDialog.text;
+    dialogChoices.innerHTML = '';
+
+    if (state.activeDialog.choices && state.activeDialog.choices.length > 0) {
+      for (const choice of state.activeDialog.choices) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = choice.label;
+        if (choice.id === 'close') {
+          btn.className = 'btn-secondary';
+        }
+        btn.addEventListener('click', () => {
+          state = step(state, { type: 'DIALOG_CHOICE', choiceId: choice.id });
+          renderUI();
+        });
+        dialogChoices.appendChild(btn);
+      }
+    } else {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = '确定 (Enter / Space)';
+      btn.addEventListener('click', () => {
+        state = step(state, { type: 'DIALOG_CLOSE' });
+        renderUI();
+      });
+      dialogChoices.appendChild(btn);
+    }
+    dialogModal.classList.remove('hidden');
+  } else {
+    dialogModal.classList.add('hidden');
+  }
+}
+
 function renderUI(): void {
   renderBoard(canvas, state);
 
@@ -46,9 +133,14 @@ function renderUI(): void {
   statAtk.textContent = String(state.hero.atk);
   statDef.textContent = String(state.hero.def);
   statGold.textContent = String(state.hero.gold);
+  equipWeapon.textContent = state.hero.weapon;
+  equipShield.textContent = state.hero.shield;
   keyYellow.textContent = String(state.hero.keys.yellow);
   keyBlue.textContent = String(state.hero.keys.blue);
   keyRed.textContent = String(state.hero.keys.red);
+
+  renderFloorWarp();
+  renderModals();
 
   const monsters = collectFloorMonsters(state);
   if (monsters.length === 0) {
@@ -126,24 +218,64 @@ document.getElementById('btn-restart')?.addEventListener('click', doRestart);
 document.getElementById('btn-save')?.addEventListener('click', doSave);
 document.getElementById('btn-load')?.addEventListener('click', doLoad);
 
+shopBuyHp.addEventListener('click', () => {
+  state = step(state, { type: 'SHOP_BUY', stat: 'hp' });
+  renderUI();
+});
+shopBuyAtk.addEventListener('click', () => {
+  state = step(state, { type: 'SHOP_BUY', stat: 'atk' });
+  renderUI();
+});
+shopBuyDef.addEventListener('click', () => {
+  state = step(state, { type: 'SHOP_BUY', stat: 'def' });
+  renderUI();
+});
+shopClose.addEventListener('click', () => {
+  state = step(state, { type: 'SHOP_CLOSE' });
+  renderUI();
+});
+
 window.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
+
+  if (state.activeShop) {
+    if (key === '1') {
+      state = step(state, { type: 'SHOP_BUY', stat: 'hp' });
+      renderUI();
+    } else if (key === '2') {
+      state = step(state, { type: 'SHOP_BUY', stat: 'atk' });
+      renderUI();
+    } else if (key === '3') {
+      state = step(state, { type: 'SHOP_BUY', stat: 'def' });
+      renderUI();
+    } else if (key === 'escape') {
+      state = step(state, { type: 'SHOP_CLOSE' });
+      renderUI();
+    }
+    return;
+  }
+
+  if (state.activeDialog) {
+    if (
+      (key === 'enter' || key === ' ' || key === 'escape') &&
+      (!state.activeDialog.choices || state.activeDialog.choices.length === 0)
+    ) {
+      e.preventDefault();
+      state = step(state, { type: 'DIALOG_CLOSE' });
+      renderUI();
+    } else if (key === 'escape') {
+      state = step(state, { type: 'DIALOG_CLOSE' });
+      renderUI();
+    }
+    return;
+  }
+
   if (key === 'arrowup' || key === 'w') {
     e.preventDefault();
     dispatchMove('up');
   } else if (key === 'arrowdown' || key === 's') {
-    if (key === 's' && !e.ctrlKey) {
-      // S moves down; Shift+S saves
-      if (e.shiftKey) {
-        doSave();
-      } else {
-        e.preventDefault();
-        dispatchMove('down');
-      }
-    } else if (key === 'arrowdown') {
-      e.preventDefault();
-      dispatchMove('down');
-    }
+    e.preventDefault();
+    dispatchMove('down');
   } else if (key === 'arrowleft' || key === 'a') {
     e.preventDefault();
     dispatchMove('left');
@@ -156,7 +288,10 @@ window.addEventListener('keydown', (e) => {
   } else if (key === 'r') {
     e.preventDefault();
     doRestart();
-  } else if (key === 'l') {
+  } else if (e.key === 'F5') {
+    e.preventDefault();
+    doSave();
+  } else if (e.key === 'F9') {
     e.preventDefault();
     doLoad();
   }

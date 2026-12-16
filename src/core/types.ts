@@ -14,7 +14,11 @@ export interface HeroState {
   gold: number;
   keys: Record<KeyColor, number>;
   floor: number;
+  maxFloor: number;
   pos: Position;
+  shopCount: number;
+  weapon: string;
+  shield: string;
 }
 
 export interface MonsterDef {
@@ -26,6 +30,7 @@ export interface MonsterDef {
   gold: number;
   color: string;
   glyph: string;
+  isBoss?: boolean;
 }
 
 export interface CombatPreview {
@@ -43,9 +48,11 @@ export interface CombatPreview {
 export type TileKind =
   | 'floor'
   | 'wall'
+  | 'wall_hidden'
   | 'door_yellow'
   | 'door_blue'
   | 'door_red'
+  | 'door_iron'
   | 'key_yellow'
   | 'key_blue'
   | 'key_red'
@@ -53,6 +60,10 @@ export type TileKind =
   | 'gem_blue'
   | 'potion_red'
   | 'potion_blue'
+  | 'sword_iron'
+  | 'shield_iron'
+  | 'shop'
+  | 'npc'
   | 'stairs_up'
   | 'stairs_down'
   | 'monster';
@@ -60,6 +71,7 @@ export type TileKind =
 export interface Tile {
   kind: TileKind;
   monsterId?: string;
+  npcId?: string;
 }
 
 export interface FloorDef {
@@ -71,11 +83,34 @@ export interface FloorDef {
   grid: string[][];
 }
 
+export interface ShopOffer {
+  floor: number;
+  title: string;
+  hpGain: number;
+  atkGain: number;
+  defGain: number;
+}
+
+export interface DialogChoice {
+  id: string;
+  label: string;
+}
+
+export interface DialogState {
+  speaker: string;
+  text: string;
+  choices?: DialogChoice[];
+}
+
 export interface GameSnapshot {
   hero: HeroState;
   /** floorNumber -> 11x11 Tile grid */
   floors: Record<number, Tile[][]>;
+  flags: Record<string, boolean>;
   logs: string[];
+  activeShop: ShopOffer | null;
+  activeDialog: DialogState | null;
+  zone1Cleared: boolean;
 }
 
 export interface GameState extends GameSnapshot {
@@ -84,5 +119,10 @@ export interface GameState extends GameSnapshot {
 
 export type GameAction =
   | { type: 'MOVE'; dir: Direction }
+  | { type: 'SHOP_BUY'; stat: 'hp' | 'atk' | 'def' }
+  | { type: 'SHOP_CLOSE' }
+  | { type: 'DIALOG_CLOSE' }
+  | { type: 'DIALOG_CHOICE'; choiceId: string }
+  | { type: 'WARP_FLOOR'; floor: number }
   | { type: 'UNDO' }
   | { type: 'RESTART' };

@@ -6,21 +6,20 @@ import { MONSTERS } from '../src/data/monsters';
 describe('Classic 50F combat formula', () => {
   it('computes exact damage against green slime at base stats (10 ATK, 10 DEF)', () => {
     // Hero deals 10 - 1 = 9 dmg -> ceil(35 / 9) = 4 hits -> slime hits 3 times * (18 - 10) = 24
-    const res = simulateCombat({ hp: 1000, atk: 10, def: 10 }, MONSTERS.green_slime);
+    const res = simulateCombat({ hp: 1000, atk: 10, def: 10 }, MONSTERS.monster01);
     expect(res.canWin).toBe(true);
     expect(res.heroHits).toBe(4);
     expect(res.monsterHits).toBe(3);
     expect(res.damage).toBe(24);
-    // Next threshold: 3 hits requires heroDmg >= ceil(35/3) = 12 -> +3 ATK -> saves 8 HP
     expect(res.critAtkNeeded).toBe(3);
     expect(res.critDamageSaved).toBe(8);
   });
 
   it('returns Infinity damage when hero cannot break defense', () => {
-    const res = simulateCombat({ hp: 1000, atk: 10, def: 10 }, MONSTERS.skeleton_soldier);
+    const res = simulateCombat({ hp: 1000, atk: 10, def: 10 }, MONSTERS.monster06);
     expect(res.canWin).toBe(false);
     expect(res.damage).toBe(Number.POSITIVE_INFINITY);
-    expect(res.critAtkNeeded).toBe(3); // needs ATK 13 to deal 1 dmg vs DEF 12
+    expect(res.critAtkNeeded).toBe(3);
   });
 });
 

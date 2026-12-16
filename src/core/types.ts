@@ -16,9 +16,13 @@ export interface HeroState {
   floor: number;
   maxFloor: number;
   pos: Position;
+  facing: Direction;
   shopCount: number;
   weapon: string;
   shield: string;
+  hasCompass: boolean;
+  hasBook: boolean;
+  hasNotepad: boolean;
 }
 
 export interface MonsterDef {
@@ -29,7 +33,7 @@ export interface MonsterDef {
   def: number;
   gold: number;
   color: string;
-  glyph: string;
+  spriteKey: string;
   isBoss?: boolean;
 }
 
@@ -52,7 +56,8 @@ export type TileKind =
   | 'door_yellow'
   | 'door_blue'
   | 'door_red'
-  | 'door_iron'
+  | 'door_green'
+  | 'door_rail'
   | 'key_yellow'
   | 'key_blue'
   | 'key_red'
@@ -60,27 +65,44 @@ export type TileKind =
   | 'gem_blue'
   | 'potion_red'
   | 'potion_blue'
+  | 'compass'
+  | 'notepad'
   | 'sword_iron'
   | 'shield_iron'
-  | 'shop'
+  | 'shop_left'
+  | 'shop_center'
+  | 'shop_right'
   | 'npc'
+  | 'event'
   | 'stairs_up'
   | 'stairs_down'
   | 'monster';
+
+export interface GateOpenRule {
+  gateType: 'door_green' | 'door_rail';
+  /** Flat 0..120 grid indices of gates to open */
+  gates: number[];
+  /** Flat 0..120 grid indices of all monsters that must be cleared */
+  monsters: number[];
+}
 
 export interface Tile {
   kind: TileKind;
   monsterId?: string;
   npcId?: string;
+  npcSprite?: 'thief' | 'wise' | 'business';
+  eventId?: string;
+  openRule?: GateOpenRule;
 }
 
 export interface FloorDef {
   floor: number;
   name: string;
+  area: number;
   upSpawn: Position;
   downSpawn: Position;
-  /** 11x11 tile codes */
-  grid: string[][];
+  /** Flat 121-element array (11x11) matching classic 50F coordinates */
+  cells: Tile[];
 }
 
 export interface ShopOffer {
@@ -98,9 +120,12 @@ export interface DialogChoice {
 
 export interface DialogState {
   speaker: string;
+  portraitKey?: string;
   text: string;
   choices?: DialogChoice[];
 }
+
+export type PendingCutsceneId = '01' | '1001' | '1002' | '1003' | '1004';
 
 export interface GameSnapshot {
   hero: HeroState;
@@ -108,8 +133,10 @@ export interface GameSnapshot {
   floors: Record<number, Tile[][]>;
   flags: Record<string, boolean>;
   logs: string[];
+  notes: string[];
   activeShop: ShopOffer | null;
   activeDialog: DialogState | null;
+  pendingCutscene: PendingCutsceneId | null;
   zone1Cleared: boolean;
 }
 
@@ -123,6 +150,7 @@ export type GameAction =
   | { type: 'SHOP_CLOSE' }
   | { type: 'DIALOG_CLOSE' }
   | { type: 'DIALOG_CHOICE'; choiceId: string }
+  | { type: 'FINISH_CUTSCENE'; cutsceneId: PendingCutsceneId }
   | { type: 'WARP_FLOOR'; floor: number }
   | { type: 'UNDO' }
   | { type: 'RESTART' };

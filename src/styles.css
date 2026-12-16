@@ -4,7 +4,7 @@
   --panel: #141923;
   --card: #1c2230;
   --border: #2a3346;
-  --border-gold: rgba(250, 204, 21, 0.28);
+  --border-gold: rgba(250, 204, 21, 0.32);
   --text: #e5e7eb;
   --muted: #94a3b8;
   --accent: #38bdf8;
@@ -19,7 +19,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  height: 100%;
+  min-height: 100%;
   background: radial-gradient(circle at 50% 0%, #161d2e 0%, var(--bg) 70%);
   color: var(--text);
   font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
@@ -28,11 +28,11 @@ body {
 #app {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 280px auto 350px;
-  gap: 20px;
+  grid-template-columns: 270px auto 330px;
+  gap: 18px;
   justify-content: center;
   align-items: start;
-  padding: 20px;
+  padding: 18px;
 }
 
 .panel {
@@ -165,6 +165,29 @@ body {
   color: #f87171;
 }
 
+.relic-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.relic-chip {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #121722;
+  border: 1px solid var(--border);
+  color: #64748b;
+}
+
+.relic-chip.owned {
+  background: #172538;
+  border-color: #38bdf8;
+  color: #bae6fd;
+  font-weight: 600;
+}
+
 .floor-warp {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -225,10 +248,14 @@ button.btn-active {
 }
 
 .hint {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   font-size: 12px;
   color: var(--muted);
-  line-height: 1.5;
+  line-height: 1.45;
+}
+
+.hidden {
+  display: none !important;
 }
 
 .stage-wrap {
@@ -250,8 +277,8 @@ button.btn-active {
 .modal {
   position: absolute;
   inset: 14px;
-  background: rgba(8, 10, 16, 0.84);
-  backdrop-filter: blur(3px);
+  background: rgba(8, 10, 16, 0.72);
+  backdrop-filter: blur(2px);
   border-radius: 8px;
   display: flex;
   align-items: center;
@@ -260,22 +287,47 @@ button.btn-active {
   z-index: 10;
 }
 
-.modal.hidden {
-  display: none;
+.modal-bottom {
+  background: rgba(8, 10, 16, 0.28);
+  backdrop-filter: none;
+  align-items: flex-end;
+  padding-bottom: 24px;
 }
 
 .modal-card {
   width: 100%;
-  max-width: 390px;
-  background: #161c28;
+  max-width: 460px;
+  background: rgba(20, 25, 38, 0.96);
   border: 1px solid var(--border-gold);
   border-radius: 12px;
   padding: 18px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+}
+
+.dialog-card {
+  max-width: 580px;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.dialog-portrait {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  background: #0f1420;
+  border: 2px solid var(--border-gold);
+  border-radius: 8px;
+  padding: 4px;
 }
 
 .modal-card h3 {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   font-size: 16px;
   color: var(--gold);
 }
@@ -287,10 +339,10 @@ button.btn-active {
 }
 
 .modal-body {
-  margin: 0 0 16px;
+  margin: 0;
   font-size: 14px;
   line-height: 1.65;
-  color: #e5e7eb;
+  color: #f1f5f9;
 }
 
 .modal-actions {
@@ -303,7 +355,7 @@ button.btn-active {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 365px;
+  max-height: 440px;
   overflow-y: auto;
 }
 
@@ -330,8 +382,8 @@ button.btn-active {
 }
 
 .monster-icon {
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   image-rendering: pixelated;
   background: #111622;
   border: 1px solid #2d374e;
@@ -373,7 +425,7 @@ button.btn-active {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 225px;
+  max-height: 245px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;

@@ -7,12 +7,13 @@ import type {
   GameState,
   HeroState,
   KeyColor,
+  PendingCutsceneId,
   Tile,
 } from './types';
 import { BOARD_SIZE, FLOOR_DEFS, buildTileGrid } from '../data/floors';
 import { MONSTERS } from '../data/monsters';
 
-const MAX_LOGS = 50;
+const MAX_LOGS = 60;
 
 const DIR_DELTA: Record<Direction, { dx: number; dy: number }> = {
   up: { dx: 0, dy: -1 },
@@ -21,10 +22,23 @@ const DIR_DELTA: Record<Direction, { dx: number; dy: number }> = {
   right: { dx: 1, dy: 0 },
 };
 
+function cloneTile(tile: Tile): Tile {
+  return {
+    ...tile,
+    openRule: tile.openRule
+      ? {
+          ...tile.openRule,
+          gates: [...tile.openRule.gates],
+          monsters: [...tile.openRule.monsters],
+        }
+      : undefined,
+  };
+}
+
 function cloneFloors(floors: Record<number, Tile[][]>): Record<number, Tile[][]> {
   const out: Record<number, Tile[][]> = {};
   for (const [k, grid] of Object.entries(floors)) {
-    out[Number(k)] = grid.map((row) => row.map((tile) => ({ ...tile })));
+    out[Number(k)] = grid.map((row) => row.map(cloneTile));
   }
   return out;
 }
@@ -43,6 +57,7 @@ function snapshotOf(state: GameSnapshot): GameSnapshot {
     floors: cloneFloors(state.floors),
     flags: { ...state.flags },
     logs: [...state.logs],
+    notes: [...state.notes],
     activeShop: state.activeShop ? { ...state.activeShop } : null,
     activeDialog: state.activeDialog
       ? {
@@ -50,6 +65,7 @@ function snapshotOf(state: GameSnapshot): GameSnapshot {
           choices: state.activeDialog.choices?.map((c) => ({ ...c })),
         }
       : null,
+    pendingCutscene: state.pendingCutscene,
     zone1Cleared: state.zone1Cleared,
   };
 }
@@ -58,43 +74,26 @@ function pushLog(logs: string[], entry: string): string[] {
   return [entry, ...logs].slice(0, MAX_LOGS);
 }
 
-/**
- * Classic 50F gem/potion tier scaling by 10-floor zone:
- * 1-10F: gem +1, red potion +50, blue potion +200
- * 11-20F: gem +2, red potion +100, blue potion +400, etc.
- */
 function floorZoneMultiplier(floor: number): number {
   return Math.max(1, Math.floor((floor - 1) / 10) + 1);
 }
 
-function hasMonsterOnFloor(grid: Tile[][], monsterId: string): boolean {
-  for (const row of grid) {
-    for (const cell of row) {
-      if (cell.kind === 'monster' && cell.monsterId === monsterId) {
-        return true;
-      }
-    }
-  }
-  return false;
+function setCell(grid: Tile[][], idx: number, tile: Tile): void {
+  const x = idx % BOARD_SIZE;
+  const y = Math.floor(idx / BOARD_SIZE);
+  grid[y][x] = tile;
 }
 
-function clearAllIronDoors(grid: Tile[][]): number {
-  let count = 0;
-  for (let y = 0; y < BOARD_SIZE; y++) {
-    for (let x = 0; x < BOARD_SIZE; x++) {
-      if (grid[y][x].kind === 'door_iron') {
-        grid[y][x] = { kind: 'floor' };
-        count += 1;
-      }
-    }
-  }
-  return count;
+function getCell(grid: Tile[][], idx: number): Tile {
+  const x = idx % BOARD_SIZE;
+  const y = Math.floor(idx / BOARD_SIZE);
+  return grid[y][x];
 }
 
 export function createInitialState(): GameState {
   const floors: Record<number, Tile[][]> = {};
   for (const [floorNum, def] of Object.entries(FLOOR_DEFS)) {
-    floors[Number(floorNum)] = buildTileGrid(def.grid);
+    floors[Number(floorNum)] = buildTileGrid(def.cells);
   }
 
   return {
@@ -107,15 +106,21 @@ export function createInitialState(): GameState {
       floor: 1,
       maxFloor: 1,
       pos: { ...FLOOR_DEFS[1].upSpawn },
+      facing: 'up',
       shopCount: 0,
       weapon: '无',
       shield: '无',
+      hasCompass: false,
+      hasBook: false,
+      hasNotepad: false,
     },
     floors,
     flags: {},
-    logs: ['踏入魔塔 1F。方向键 / WASD 移动，Z 无限撤回，数字键 1-3 商店购买。'],
+    logs: ['踏入魔塔 1F。方向键 / WASD 或鼠标点击寻路，Z 无限撤回。'],
+    notes: [],
     activeShop: null,
     activeDialog: null,
+    pendingCutscene: null,
     zone1Cleared: false,
     history: [],
   };
@@ -138,80 +143,125 @@ function interactNpc(next: GameSnapshot, npcId: string, x: number, y: number): v
   const grid = next.floors[next.hero.floor];
 
   switch (npcId) {
-    case 'thief_2f': {
-      next.flags.f2_thief_rescued = true;
-      // Thief digs through the left jail wall at (1, 5)
-      if (next.floors[2]?.[5]?.[1]) {
-        next.floors[2][5][1] = { kind: 'floor' };
-      }
-      grid[y][x] = { kind: 'floor' };
+    case '1': {
       next.activeDialog = {
         speaker: '小偷',
-        text: '你终于醒了！魔王把你关进了 2 楼地牢，还拿走了你的装备。我已经帮你挖开了左侧的暗道，快从这里逃出去吧！铁剑在 5 楼，铁盾在 9 楼，我们 4 楼再见。',
+        portraitKey: 'thief',
+        text: '嘘……我正在挖一条逃生暗道，等会儿见！',
       };
-      next.logs = pushLog(next.logs, '小偷挖开了 2F 地牢左侧暗道，你可以返回 3F 了！');
       return;
     }
 
-    case 'thief_4f': {
-      next.flags.f2_iron_opened = true;
-      if (next.floors[2]?.[3]?.[8]?.kind === 'door_iron') {
-        next.floors[2][3][8] = { kind: 'floor' };
-      }
+    case '2': {
       grid[y][x] = { kind: 'floor' };
+      next.hero.gold += 1000;
       next.activeDialog = {
-        speaker: '小偷',
-        text: '干得漂亮！我顺手帮你撬开了 2 楼右上角的机关铁门，里面藏着红蓝宝石、大血瓶和蓝钥匙，有空记得回去拿。',
+        speaker: '2F 贤者',
+        portraitKey: 'wise',
+        text: '谢谢你救了我！为了报答你，请收下这 1000 金币。',
       };
-      next.logs = pushLog(next.logs, '小偷帮你打开了 2F 右侧宝库的机关铁门！');
+      next.logs = pushLog(next.logs, '解救 2F 贤者，获得 1000 金币！');
       return;
     }
 
-    case 'oldman_3f': {
+    case '3': {
+      grid[y][x] = { kind: 'floor' };
+      const atkBonus = Math.max(3, Math.floor(next.hero.atk * 0.03));
+      const defBonus = Math.max(3, Math.floor(next.hero.def * 0.03));
+      next.hero.atk += atkBonus;
+      next.hero.def += defBonus;
       next.activeDialog = {
-        speaker: '3F 老人',
-        text: '4 楼有贪婪之神的祭坛商店：首次强化只需 20 金币，但每次购买都会加速涨价（20 → 40 → 80 → 140…）。前期优先拿 5 楼铁剑（+10 攻击），能省下大量血量！',
+        speaker: '2F 商人',
+        portraitKey: 'business',
+        text: `感谢你的搭救！我为你强化了装备，攻击 +${atkBonus}，防御 +${defBonus}！`,
       };
-      next.logs = pushLog(next.logs, '与 3F 老人交谈，获得了商店与铁剑情报。');
+      next.logs = pushLog(next.logs, `解救 2F 商人，攻击 +${atkBonus}、防御 +${defBonus}！`);
       return;
     }
 
-    case 'oldman_6f': {
+    case '02': {
+      grid[y][x] = { kind: 'floor' };
+      next.hero.hasBook = true;
+      const tip = '3F 贤者：怪物手册可以精确预测本层各类怪物的战损与减伤临界值。';
+      next.notes = [...next.notes, tip];
       next.activeDialog = {
-        speaker: '6F 老人',
-        text: '7 楼左上角的墙壁其实是一面暗墙，直接撞上去就能打开密室！另外，8 楼的两名初级卫兵防御高达 22，击败他们俩后，中间的机关铁门才会开启。',
+        speaker: '3F 贤者',
+        portraitKey: 'wise',
+        text: '我可以给你【怪物手册】，它可以预测出当前楼层各类怪物对你的伤害与减伤临界值。',
       };
-      next.logs = pushLog(next.logs, '与 6F 老人交谈，获得了 7F 暗墙与 8F 机关门情报。');
+      next.logs = pushLog(next.logs, '获得【怪物手册】！');
       return;
     }
 
-    case 'merchant_5f': {
+    case '0401': {
+      grid[y][x] = { kind: 'floor' };
+      const tip = '4F 贤者：有些机关门不能用钥匙打开，只有打败它的守卫后才会自动开启。';
+      next.notes = [...next.notes, tip];
       next.activeDialog = {
-        speaker: '5F 钥匙商人',
-        text: '缺少钥匙吗？我这里有现货，童叟无欺：',
+        speaker: '4F 贤者',
+        portraitKey: 'wise',
+        text: '有些门不能用钥匙打开，只有当你打败它的守卫后才会自动打开。',
+      };
+      next.logs = pushLog(next.logs, '与 4F 贤者交谈，记录了机关门情报。');
+      return;
+    }
+
+    case '0601': {
+      grid[y][x] = { kind: 'floor' };
+      const tip = '6F 贤者：在商人处购买商品后再与其对话，他会告诉你重要秘密。';
+      next.notes = [...next.notes, tip];
+      next.activeDialog = {
+        speaker: '6F 贤者',
+        portraitKey: 'wise',
+        text: '你购买了礼物后再与商人对话，他会告诉你一些重要的消息。',
+      };
+      next.logs = pushLog(next.logs, '与 6F 贤者交谈，记录了商人秘密。');
+      return;
+    }
+
+    case '0602': {
+      if (next.flags.f6_merchant_bought) {
+        const tip = '6F 商人：5F 右下角与 9F 右侧都藏着暗墙，直接撞上去就能打开！';
+        if (!next.notes.includes(tip)) next.notes = [...next.notes, tip];
+        grid[y][x] = { kind: 'floor' };
+        next.activeDialog = {
+          speaker: '6F 商人',
+          portraitKey: 'business',
+          text: '看在你这么爽快的份上告诉你一个秘密：5 楼右下角藏着铁剑的密室、9 楼右侧通往铁盾的通道，都藏有可以直接撞开的暗墙！',
+        };
+        return;
+      }
+      next.activeDialog = {
+        speaker: '6F 商人',
+        portraitKey: 'business',
+        text: '我有一把蓝钥匙，你出 50 个金币就卖给你。',
         choices: [
-          { id: 'buy_y_10', label: '购买 1 把黄钥匙（10 金币）' },
-          { id: 'buy_b_50', label: '购买 1 把蓝钥匙（50 金币）' },
+          { id: 'buy_6f_blue', label: '购买 1 把蓝钥匙（50 金币）' },
           { id: 'close', label: '暂不需要' },
         ],
       };
       return;
     }
 
-    case 'merchant_7f': {
+    case '0701': {
       if (next.flags.f7_merchant_bought) {
+        const tip = '7F 商人：4F 祭坛商店每次强化都会大幅涨价（20→40→80→140…），务必精打细算。';
+        if (!next.notes.includes(tip)) next.notes = [...next.notes, tip];
+        grid[y][x] = { kind: 'floor' };
         next.activeDialog = {
-          speaker: '7F 批发商人',
-          text: '我的 5 把黄钥匙已经全卖给你啦，祝你顺利击败 10 楼的骷髅队长！',
+          speaker: '7F 商人',
+          portraitKey: 'business',
+          text: '送你一句忠告：4 楼贪婪之神祭坛的费用会越涨越快（20 → 40 → 80 → 140…），前期先拿 5 楼铁剑和 9 楼铁盾再强化最划算！',
         };
         return;
       }
       next.activeDialog = {
-        speaker: '7F 批发商人',
-        text: '我手头正好有一捆 5 把黄钥匙，打包只要 50 金币，要全收吗？',
+        speaker: '7F 商人',
+        portraitKey: 'business',
+        text: '我有五把黄钥匙，你出 50 个金币就卖给你。',
         choices: [
-          { id: 'buy_5y_50', label: '打包购买 5 把黄钥匙（50 金币）' },
-          { id: 'close', label: '稍后再说' },
+          { id: 'buy_7f_yellow5', label: '购买 5 把黄钥匙（50 金币）' },
+          { id: 'close', label: '暂不需要' },
         ],
       };
       return;
@@ -219,30 +269,108 @@ function interactNpc(next: GameSnapshot, npcId: string, x: number, y: number): v
   }
 }
 
-function handlePostMoveTriggers(next: GameSnapshot): void {
-  // 3F Demon King Zeno ambush (classic 50F event)
-  if (next.hero.floor === 3 && !next.flags.f3_ambush_done && next.hero.pos.x >= 4) {
-    next.flags.f3_ambush_done = true;
-    next.hero.hp = Math.min(next.hero.hp, 400);
-    next.hero.floor = 2;
-    next.hero.pos = { x: 3, y: 5 };
-    next.activeDialog = {
-      speaker: '魔王 泽诺',
-      text: '愚蠢的勇者，竟敢独自闯入魔塔！卫兵，把他打伤关进 2 楼地牢！',
-    };
-    next.logs = pushLog(next.logs, '遭遇 3F 魔王伏击！生命降至 400，被关入 2F 地牢。');
-    return;
-  }
+export function applyCutsceneOutcome(next: GameSnapshot, cutsceneId: PendingCutsceneId): void {
+  next.pendingCutscene = null;
 
-  // 10F Skeleton Captain boss ambush
-  if (next.hero.floor === 10 && !next.flags.f10_ambush_triggered && next.hero.pos.y <= 6) {
-    next.flags.f10_ambush_triggered = true;
-    next.floors[10][7][5] = { kind: 'door_iron' };
-    next.activeDialog = {
-      speaker: '骷髅队长',
-      text: '居然能一路杀到 10 楼！铁门已落锁，先过我手下的骷髅军团这一关吧！',
-    };
-    next.logs = pushLog(next.logs, '触发 10F 骷髅队长伏击！身后铁门已锁死。');
+  switch (cutsceneId) {
+    case '01': {
+      // 3F Demon King Ambush -> 2F Jail Escape
+      next.flags.f3_ambush_done = true;
+      setCell(next.floors[3], 92, { kind: 'floor' }); // clear event 01 on 3F
+      next.hero.floor = 2;
+      next.hero.pos = { x: 2, y: 7 }; // index 79
+      next.hero.facing = 'up';
+      next.hero.hp = Math.min(next.hero.hp, 400);
+      // Thief digs escape wall at 67 (1,6) and leaves jail (68 -> gone)
+      setCell(next.floors[2], 67, { kind: 'floor' });
+      setCell(next.floors[2], 68, { kind: 'floor' });
+      next.logs = pushLog(
+        next.logs,
+        '遭遇 3F 魔王泽诺与魔法警卫伏击！生命降至 400，被关入 2F 地牢；小偷挖开左侧暗道助你脱困。',
+      );
+      return;
+    }
+
+    case '1001': {
+      // 10F Skeleton Captain Ambush: Captain retreats to (5,0), 8 skeletons surround hero at (5,4), 4 green gates lock
+      next.flags.f10_ambush_triggered = true;
+      const g10 = next.floors[10];
+      setCell(g10, 49, { kind: 'floor' }); // clear event 1001
+
+      // Move Skeleton Captain from 38 (5,3) to 5 (5,0)
+      setCell(g10, 38, { kind: 'floor' });
+      setCell(g10, 5, { kind: 'monster', monsterId: 'monster08', eventId: '1003' });
+
+      // Clear source positions of the 8 skeletons & walls at 59, 61
+      const moves: Array<[number, number]> = [
+        [34, 60],
+        [22, 59],
+        [23, 48],
+        [24, 37],
+        [42, 38],
+        [30, 61],
+        [31, 50],
+        [32, 39],
+      ];
+      const movingTiles = moves.map(([from]) => cloneTile(getCell(g10, from)));
+      for (const [from] of moves) {
+        setCell(g10, from, { kind: 'floor' });
+      }
+      setCell(g10, 59, { kind: 'floor' });
+      setCell(g10, 61, { kind: 'floor' });
+
+      const ringRule = {
+        gateType: 'door_green' as const,
+        gates: [27],
+        monsters: [37, 38, 39, 48, 50, 59, 60, 61],
+      };
+      moves.forEach(([, to], i) => {
+        const tile = movingTiles[i];
+        setCell(g10, to, {
+          kind: 'monster',
+          monsterId: tile.monsterId ?? 'monster05',
+          openRule: { ...ringRule, gates: [...ringRule.gates], monsters: [...ringRule.monsters] },
+        });
+      });
+
+      // Lock 4 green gates around the arena
+      for (const gateIdx of [27, 36, 40, 71]) {
+        setCell(g10, gateIdx, { kind: 'door_green' });
+      }
+      next.logs = pushLog(next.logs, '触发 10F 骷髅队长伏击！8 名骷髅合围，四面机关门已落锁！');
+      return;
+    }
+
+    case '1002': {
+      setCell(next.floors[10], 16, { kind: 'floor' });
+      next.logs = pushLog(next.logs, '骷髅队长发起最终决斗！');
+      return;
+    }
+
+    case '1003': {
+      next.flags.f10_boss_defeated = true;
+      const g10 = next.floors[10];
+      // Spawn 12 treasures in side vaults
+      for (const idx of [22, 23, 24]) setCell(g10, idx, { kind: 'gem_red' });
+      for (const idx of [30, 31, 32]) setCell(g10, idx, { kind: 'gem_blue' });
+      for (const idx of [33, 34, 35]) setCell(g10, idx, { kind: 'potion_blue' });
+      for (const idx of [41, 42, 43]) setCell(g10, idx, { kind: 'key_yellow' });
+
+      // Open the remaining green gates & reveal 11F stairs + Thief event
+      for (const idx of [36, 40, 71]) setCell(g10, idx, { kind: 'floor' });
+      setCell(g10, 93, { kind: 'event', eventId: '1004' });
+      setCell(g10, 115, { kind: 'stairs_up' });
+      next.logs = pushLog(next.logs, '击败 10F BOSS【骷髅队长】！左右宝库已刷新 12 件宝物，通往 11F 的楼梯已开启！');
+      return;
+    }
+
+    case '1004': {
+      setCell(next.floors[10], 93, { kind: 'floor' });
+      const tip = '10F 小偷：银盾在 11 楼，银剑在 17 楼。';
+      if (!next.notes.includes(tip)) next.notes = [...next.notes, tip];
+      next.logs = pushLog(next.logs, '小偷现身道谢，并透露银盾在 11F、银剑在 17F！');
+      return;
+    }
   }
 }
 
@@ -252,13 +380,21 @@ export function step(state: GameState, action: GameAction): GameState {
   }
 
   if (action.type === 'UNDO') {
-    if (state.history.length === 0) {
-      return state;
-    }
+    if (state.history.length === 0) return state;
     const prev = state.history[state.history.length - 1];
     return {
       ...snapshotOf(prev),
       history: state.history.slice(0, -1),
+    };
+  }
+
+  if (action.type === 'FINISH_CUTSCENE') {
+    if (state.pendingCutscene !== action.cutsceneId) return state;
+    const next = snapshotOf(state);
+    applyCutsceneOutcome(next, action.cutsceneId);
+    return {
+      ...next,
+      history: state.history,
     };
   }
 
@@ -278,36 +414,24 @@ export function step(state: GameState, action: GameAction): GameState {
       return { ...state, activeDialog: null };
     }
     const next = snapshotOf(state);
-    if (action.choiceId === 'buy_y_10') {
-      if (next.hero.gold < 10) {
-        next.logs = pushLog(next.logs, '金币不足（需要 10 金币）。');
-        return { ...state, logs: next.logs };
-      }
-      next.hero.gold -= 10;
-      next.hero.keys.yellow += 1;
-      next.logs = pushLog(next.logs, '花费 10 金币购买了 1 把黄钥匙。');
-    } else if (action.choiceId === 'buy_b_50') {
+    if (action.choiceId === 'buy_6f_blue') {
       if (next.hero.gold < 50) {
-        next.logs = pushLog(next.logs, '金币不足（需要 50 金币）。');
-        return { ...state, logs: next.logs };
+        return { ...state, logs: pushLog(state.logs, '金币不足（需要 50 金币）。') };
       }
       next.hero.gold -= 50;
       next.hero.keys.blue += 1;
-      next.logs = pushLog(next.logs, '花费 50 金币购买了 1 把蓝钥匙。');
-    } else if (action.choiceId === 'buy_5y_50') {
-      if (next.flags.f7_merchant_bought) {
-        next.activeDialog = null;
-        return { ...next, history: state.history };
-      }
+      next.flags.f6_merchant_bought = true;
+      next.activeDialog = null;
+      next.logs = pushLog(next.logs, '花费 50 金币购买了 1 把蓝钥匙！（再和商人对话可获知秘密）');
+    } else if (action.choiceId === 'buy_7f_yellow5') {
       if (next.hero.gold < 50) {
-        next.logs = pushLog(next.logs, '金币不足（需要 50 金币）。');
-        return { ...state, logs: next.logs };
+        return { ...state, logs: pushLog(state.logs, '金币不足（需要 50 金币）。') };
       }
       next.hero.gold -= 50;
       next.hero.keys.yellow += 5;
       next.flags.f7_merchant_bought = true;
       next.activeDialog = null;
-      next.logs = pushLog(next.logs, '花费 50 金币打包购入 5 把黄钥匙！');
+      next.logs = pushLog(next.logs, '花费 50 金币打包购入 5 把黄钥匙！（再和商人对话可获知忠告）');
     }
     return {
       ...next,
@@ -332,22 +456,13 @@ export function step(state: GameState, action: GameAction): GameState {
 
     if (action.stat === 'hp') {
       next.hero.hp += offer.hpGain;
-      next.logs = pushLog(
-        next.logs,
-        `祭坛强化（第 ${next.hero.shopCount} 次，花费 ${price}G）：生命 +${offer.hpGain}。`,
-      );
+      next.logs = pushLog(next.logs, `祭坛强化（第 ${next.hero.shopCount} 次，花费 ${price}G）：生命 +${offer.hpGain}。`);
     } else if (action.stat === 'atk') {
       next.hero.atk += offer.atkGain;
-      next.logs = pushLog(
-        next.logs,
-        `祭坛强化（第 ${next.hero.shopCount} 次，花费 ${price}G）：攻击 +${offer.atkGain}。`,
-      );
+      next.logs = pushLog(next.logs, `祭坛强化（第 ${next.hero.shopCount} 次，花费 ${price}G）：攻击 +${offer.atkGain}。`);
     } else {
       next.hero.def += offer.defGain;
-      next.logs = pushLog(
-        next.logs,
-        `祭坛强化（第 ${next.hero.shopCount} 次，花费 ${price}G）：防御 +${offer.defGain}。`,
-      );
+      next.logs = pushLog(next.logs, `祭坛强化（第 ${next.hero.shopCount} 次，花费 ${price}G）：防御 +${offer.defGain}。`);
     }
 
     return {
@@ -357,30 +472,22 @@ export function step(state: GameState, action: GameAction): GameState {
   }
 
   if (action.type === 'WARP_FLOOR') {
-    if (state.activeShop || state.activeDialog) return state;
-    // Prevent warping out of locked 10F boss room or 2F jail before rescue
-    if (state.hero.floor === 10 && state.flags.f10_ambush_triggered && !state.flags.f10_boss_defeated) {
-      return {
-        ...state,
-        logs: pushLog(state.logs, '10F 决战铁门已锁死，击败骷髅队长后才能传送！'),
-      };
+    if (state.activeShop || state.activeDialog || state.pendingCutscene) return state;
+    if (!state.hero.hasCompass) {
+      return { ...state, logs: pushLog(state.logs, '尚未获得【风之罗盘】（可在 1F 左下角密室拾取）。') };
     }
-    if (state.hero.floor === 2 && state.flags.f3_ambush_done && !state.flags.f2_thief_rescued) {
-      return {
-        ...state,
-        logs: pushLog(state.logs, '被困地牢中，请先与左侧的小偷对话！'),
-      };
+    if (state.hero.floor === 10 && state.flags.f10_ambush_triggered && !state.flags.f10_boss_defeated) {
+      return { ...state, logs: pushLog(state.logs, '10F 决战机关门已锁死，击败骷髅队长后才能传送！') };
     }
     const target = action.floor;
-    if (target < 1 || target > state.hero.maxFloor || target === state.hero.floor) {
-      return state;
-    }
+    if (target < 1 || target > state.hero.maxFloor || target === state.hero.floor) return state;
     const def = FLOOR_DEFS[target];
     if (!def) return state;
 
     const next = snapshotOf(state);
     next.hero.floor = target;
     next.hero.pos = { ...def.upSpawn };
+    next.hero.facing = 'down';
     next.logs = pushLog(next.logs, `使用风之罗盘传送至 ${def.name}。`);
     return {
       ...next,
@@ -388,8 +495,7 @@ export function step(state: GameState, action: GameAction): GameState {
     };
   }
 
-  // Block movement while a modal is open
-  if (state.activeShop || state.activeDialog) {
+  if (state.activeShop || state.activeDialog || state.pendingCutscene) {
     return state;
   }
 
@@ -398,31 +504,38 @@ export function step(state: GameState, action: GameAction): GameState {
   const ny = state.hero.pos.y + dy;
 
   if (nx < 0 || nx >= BOARD_SIZE || ny < 0 || ny >= BOARD_SIZE) {
-    return state;
+    return state.hero.facing === action.dir
+      ? state
+      : { ...state, hero: { ...state.hero, facing: action.dir } };
   }
 
   const currentGrid = state.floors[state.hero.floor];
   const target = currentGrid[ny][nx];
 
-  if (target.kind === 'wall') {
-    return state;
+  if (target.kind === 'wall' || target.kind === 'shop_left' || target.kind === 'shop_right') {
+    return state.hero.facing === action.dir
+      ? state
+      : { ...state, hero: { ...state.hero, facing: action.dir } };
   }
 
-  if (target.kind === 'door_iron') {
+  if (target.kind === 'door_green' || target.kind === 'door_rail') {
     return {
       ...state,
-      logs: pushLog(state.logs, '这是一扇机关铁门，需要触发特定机关或击败守卫才能开启。'),
+      hero: { ...state.hero, facing: action.dir },
+      logs: pushLog(state.logs, '这是一扇机关门，需要击败对应的守卫才能自动开启。'),
     };
   }
 
-  if (target.kind === 'shop') {
+  if (target.kind === 'shop_center') {
     return {
       ...state,
+      hero: { ...state.hero, facing: action.dir },
       activeShop: getShopOfferForFloor(state.hero.floor),
     };
   }
 
   const next = snapshotOf(state);
+  next.hero.facing = action.dir;
   const grid = next.floors[next.hero.floor];
   const cell = grid[ny][nx];
   const mult = floorZoneMultiplier(next.hero.floor);
@@ -430,7 +543,19 @@ export function step(state: GameState, action: GameAction): GameState {
   switch (cell.kind) {
     case 'floor': {
       next.hero.pos = { x: nx, y: ny };
-      handlePostMoveTriggers(next);
+      break;
+    }
+
+    case 'event': {
+      next.hero.pos = { x: nx, y: ny };
+      if (
+        cell.eventId === '01' ||
+        cell.eventId === '1001' ||
+        cell.eventId === '1002' ||
+        cell.eventId === '1004'
+      ) {
+        next.pendingCutscene = cell.eventId;
+      }
       break;
     }
 
@@ -449,7 +574,7 @@ export function step(state: GameState, action: GameAction): GameState {
 
     case 'door_yellow': {
       const res = tryOpenDoor(next.hero, 'yellow', '黄', next.logs);
-      if (!res.opened) return { ...state, logs: res.logs };
+      if (!res.opened) return { ...state, hero: { ...state.hero, facing: action.dir }, logs: res.logs };
       grid[ny][nx] = { kind: 'floor' };
       next.hero.pos = { x: nx, y: ny };
       next.logs = res.logs;
@@ -458,7 +583,7 @@ export function step(state: GameState, action: GameAction): GameState {
 
     case 'door_blue': {
       const res = tryOpenDoor(next.hero, 'blue', '蓝', next.logs);
-      if (!res.opened) return { ...state, logs: res.logs };
+      if (!res.opened) return { ...state, hero: { ...state.hero, facing: action.dir }, logs: res.logs };
       grid[ny][nx] = { kind: 'floor' };
       next.hero.pos = { x: nx, y: ny };
       next.logs = res.logs;
@@ -467,7 +592,7 @@ export function step(state: GameState, action: GameAction): GameState {
 
     case 'door_red': {
       const res = tryOpenDoor(next.hero, 'red', '红', next.logs);
-      if (!res.opened) return { ...state, logs: res.logs };
+      if (!res.opened) return { ...state, hero: { ...state.hero, facing: action.dir }, logs: res.logs };
       grid[ny][nx] = { kind: 'floor' };
       next.hero.pos = { x: nx, y: ny };
       next.logs = res.logs;
@@ -527,6 +652,22 @@ export function step(state: GameState, action: GameAction): GameState {
       break;
     }
 
+    case 'compass': {
+      next.hero.hasCompass = true;
+      grid[ny][nx] = { kind: 'floor' };
+      next.hero.pos = { x: nx, y: ny };
+      next.logs = pushLog(next.logs, '获得【风之罗盘】！现在可以在左侧栏自由传送到任意已达楼层。');
+      break;
+    }
+
+    case 'notepad': {
+      next.hero.hasNotepad = true;
+      grid[ny][nx] = { kind: 'floor' };
+      next.hero.pos = { x: nx, y: ny };
+      next.logs = pushLog(next.logs, '获得【记事本】！已自动收录所有贤者与商人的关键情报。');
+      break;
+    }
+
     case 'sword_iron': {
       next.hero.atk += 10;
       next.hero.weapon = '铁剑 (+10)';
@@ -553,19 +694,18 @@ export function step(state: GameState, action: GameAction): GameState {
           next.zone1Cleared = true;
           next.activeDialog = {
             speaker: '第一大区通关',
-            text: `恭喜通关魔塔 1F–10F！最终属性：生命 ${next.hero.hp} / 攻击 ${next.hero.atk} / 防御 ${next.hero.def} / 金币 ${next.hero.gold}。下一阶段将开放 11F–20F（银剑、银盾与吸血鬼区域）！`,
+            portraitKey: 'player_icon',
+            text: `恭喜通关经典 50 层魔塔 1F–10F！终局属性：生命 ${next.hero.hp} / 攻击 ${next.hero.atk} / 防御 ${next.hero.def} / 金币 ${next.hero.gold}。下一阶段将开放 11F–20F（银盾、银剑与吸血鬼区域）！`,
           };
           next.logs = pushLog(next.logs, '🎉 恭喜通关 1F–10F 第一大区！');
           break;
         }
-        return {
-          ...state,
-          logs: pushLog(state.logs, `当前版本最高开放至 ${next.hero.floor}F。`),
-        };
+        return { ...state, logs: pushLog(state.logs, `当前版本最高开放至 ${next.hero.floor}F。`) };
       }
       next.hero.floor = targetFloor;
       next.hero.maxFloor = Math.max(next.hero.maxFloor, targetFloor);
       next.hero.pos = { ...def.upSpawn };
+      next.hero.facing = 'down';
       next.logs = pushLog(next.logs, `登上 ${def.name}。`);
       break;
     }
@@ -576,6 +716,7 @@ export function step(state: GameState, action: GameAction): GameState {
       if (!def) return state;
       next.hero.floor = targetFloor;
       next.hero.pos = { ...def.downSpawn };
+      next.hero.facing = 'down';
       next.logs = pushLog(next.logs, `回到 ${def.name}。`);
       break;
     }
@@ -589,38 +730,30 @@ export function step(state: GameState, action: GameAction): GameState {
           preview.damage === Number.POSITIVE_INFINITY
             ? `无法破防 ${monster.name}（需攻击 > ${monster.def}）。`
             : `击败 ${monster.name} 需损血 ${preview.damage}，当前生命不足。`;
-        return { ...state, logs: pushLog(state.logs, reason) };
+        return { ...state, hero: { ...state.hero, facing: action.dir }, logs: pushLog(state.logs, reason) };
       }
+
+      const openRule = cell.openRule;
+      const monsterEvent = cell.eventId;
+
       next.hero.hp -= preview.damage;
       next.hero.gold += monster.gold;
       grid[ny][nx] = { kind: 'floor' };
       next.hero.pos = { x: nx, y: ny };
-      next.logs = pushLog(
-        next.logs,
-        `击败 ${monster.name}：损血 ${preview.damage}，金币 +${monster.gold}。`,
-      );
+      next.logs = pushLog(next.logs, `击败 ${monster.name}：损血 ${preview.damage}，金币 +${monster.gold}。`);
 
-      // 8F dual Primary Guards trigger -> open Iron Door
-      if (
-        next.hero.floor === 8 &&
-        monster.id === 'primary_guard' &&
-        !next.flags.f8_guards_cleared &&
-        !hasMonsterOnFloor(grid, 'primary_guard')
-      ) {
-        next.flags.f8_guards_cleared = true;
-        clearAllIronDoors(grid);
-        next.logs = pushLog(next.logs, '8F 两名初级卫兵已全部击败！中央机关铁门开启！');
+      if (openRule) {
+        const allDead = openRule.monsters.every((mIdx) => getCell(grid, mIdx).kind !== 'monster');
+        if (allDead) {
+          for (const gIdx of openRule.gates) {
+            setCell(grid, gIdx, { kind: 'floor' });
+          }
+          next.logs = pushLog(next.logs, '守卫已全部肃清！机关门随之开启！');
+        }
       }
 
-      // 10F Skeleton Captain boss defeated -> open all 10F iron doors
-      if (next.hero.floor === 10 && monster.id === 'skeleton_captain') {
-        next.flags.f10_boss_defeated = true;
-        clearAllIronDoors(grid);
-        next.activeDialog = {
-          speaker: '战斗胜利',
-          text: '你击败了 10F 镇守者【骷髅队长】！左右两侧的宝库与通往 11F 的机关铁门已全部开启！',
-        };
-        next.logs = pushLog(next.logs, '击败 10F BOSS【骷髅队长】！全层机关门已开启！');
+      if (monsterEvent === '1003') {
+        next.pendingCutscene = '1003';
       }
       break;
     }

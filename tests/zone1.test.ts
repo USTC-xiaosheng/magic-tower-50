@@ -23,7 +23,7 @@ describe('Classic 50F quadratic altar shop', () => {
     s.hero.gold = 65;
     s.hero.pos = { x: 5, y: 1 };
 
-    // Bump into shop at (5, 0)
+    // Bump into 4F shop_center at (5, 0)
     s = step(s, { type: 'MOVE', dir: 'up' });
     expect(s.activeShop).not.toBeNull();
 
@@ -47,109 +47,95 @@ describe('Classic 50F quadratic altar shop', () => {
   });
 });
 
-describe('Zone 1 (1F-10F) maps and core trigger events', () => {
-  it('loads all 10 floors as valid 11x11 grids', () => {
+describe('Authentic 1:1 Zone 1 (1F-10F) maps and cutscene events', () => {
+  it('loads all 10 floors as valid 121-cell (11x11) authentic grids', () => {
     for (let f = 1; f <= 10; f++) {
       expect(FLOOR_DEFS[f]).toBeDefined();
-      expect(FLOOR_DEFS[f].grid.length).toBe(BOARD_SIZE);
-      for (const row of FLOOR_DEFS[f].grid) {
-        expect(row.length).toBe(BOARD_SIZE);
-      }
+      expect(FLOOR_DEFS[f].cells.length).toBe(BOARD_SIZE * BOARD_SIZE);
     }
   });
 
-  it('triggers 3F Demon King ambush -> 2F jail -> Thief rescue escape', () => {
+  it('triggers 3F Demon King ambush cutscene (01) and commits 2F jail escape', () => {
     let s = createInitialState();
     s.hero.floor = 3;
     s.hero.maxFloor = 3;
-    s.hero.pos = { x: 3, y: 10 };
+    s.hero.pos = { x: 4, y: 9 };
 
-    // Step onto x=4 on 3F -> ambush
-    s = step(s, { type: 'MOVE', dir: 'right' });
+    // Step onto event 01 at (4, 8) [idx 92]
+    s = step(s, { type: 'MOVE', dir: 'up' });
+    expect(s.pendingCutscene).toBe('01');
+
+    // Finish cutscene 01
+    s = step(s, { type: 'FINISH_CUTSCENE', cutsceneId: '01' });
+    expect(s.pendingCutscene).toBeNull();
     expect(s.flags.f3_ambush_done).toBe(true);
     expect(s.hero.floor).toBe(2);
     expect(s.hero.hp).toBe(400);
-    expect(s.hero.pos).toEqual({ x: 3, y: 5 });
-    expect(s.activeDialog?.speaker).toBe('魔王 泽诺');
-
-    // Close dialog & talk to Thief at (2, 5)
-    s = step(s, { type: 'DIALOG_CLOSE' });
-    s = step(s, { type: 'MOVE', dir: 'left' });
-    expect(s.flags.f2_thief_rescued).toBe(true);
-    expect(s.floors[2][5][1].kind).toBe('floor');
-
-    // Close dialog & walk out through dug passage (1, 5) -> (0, 5)
-    s = step(s, { type: 'DIALOG_CLOSE' });
-    s = moveSeq(s, ['left', 'left', 'left']);
-    expect(s.hero.pos).toEqual({ x: 0, y: 5 });
+    expect(s.hero.pos).toEqual({ x: 2, y: 7 });
+    // Wall at (1,6) [idx 67] and thief at (2,6) [idx 68] cleared
+    expect(s.floors[2][6][1].kind).toBe('floor');
+    expect(s.floors[2][6][2].kind).toBe('floor');
   });
 
-  it('opens 2F iron door when talking to Thief on 4F', () => {
+  it('breaks authentic 5F hidden wall (8,9) leading to Iron Sword at (10,10)', () => {
     let s = createInitialState();
-    expect(s.floors[2][3][8].kind).toBe('door_iron');
+    s.hero.floor = 5;
+    s.hero.pos = { x: 7, y: 9 };
+    expect(s.floors[5][9][8].kind).toBe('wall_hidden');
 
-    s.hero.floor = 4;
-    s.hero.pos = { x: 1, y: 0 };
-    s = step(s, { type: 'MOVE', dir: 'left' });
-    expect(s.flags.f2_iron_opened).toBe(true);
-    expect(s.floors[2][3][8].kind).toBe('floor');
+    s = step(s, { type: 'MOVE', dir: 'right' });
+    expect(s.floors[5][9][8].kind).toBe('floor');
   });
 
-  it('breaks 7F hidden wall on bump', () => {
-    let s = createInitialState();
-    s.hero.floor = 7;
-    s.hero.pos = { x: 1, y: 3 };
-    expect(s.floors[7][2][1].kind).toBe('wall_hidden');
-
-    s = step(s, { type: 'MOVE', dir: 'up' });
-    expect(s.floors[7][2][1].kind).toBe('floor');
-  });
-
-  it('opens 8F iron trigger door after defeating both Primary Guards', () => {
+  it('opens 8F green gate (9,3) after defeating both Primary Guards at (8,4) and (10,4)', () => {
     let s = createInitialState();
     s.hero.floor = 8;
     s.hero.atk = 30;
     s.hero.def = 30;
     s.hero.hp = 1000;
-    s.hero.pos = { x: 5, y: 3 };
-    expect(s.floors[8][2][5].kind).toBe('door_iron');
+    s.hero.pos = { x: 9, y: 4 };
+    expect(s.floors[8][3][9].kind).toBe('door_green');
 
-    // Defeat left Primary Guard at (4, 3)
+    // Defeat left guard at (8, 4)
     s = step(s, { type: 'MOVE', dir: 'left' });
-    expect(s.floors[8][2][5].kind).toBe('door_iron'); // still locked, 1 guard left
+    expect(s.floors[8][3][9].kind).toBe('door_green');
 
-    // Defeat right Primary Guard at (6, 3)
+    // Defeat right guard at (10, 4)
     s = moveSeq(s, ['right', 'right']);
-    expect(s.flags.f8_guards_cleared).toBe(true);
-    expect(s.floors[8][2][5].kind).toBe('floor');
+    expect(s.floors[8][3][9].kind).toBe('floor');
   });
 
-  it('locks 10F hall on ambush, unlocks all iron doors on Skeleton Captain defeat, and clears Zone 1', () => {
+  it('runs 10F Skeleton Captain ambush (1001) and victory (1003) treasure spawn', () => {
     let s = createInitialState();
     s.hero.floor = 10;
     s.hero.maxFloor = 10;
-    s.hero.atk = 35;
-    s.hero.def = 35;
-    s.hero.hp = 1000;
-    s.hero.pos = { x: 5, y: 7 };
+    s.hero.atk = 50;
+    s.hero.def = 50;
+    s.hero.hp = 2000;
+    s.hero.pos = { x: 5, y: 5 };
 
-    // Step into hall (5, 6) -> triggers ambush and locks (5, 7)
+    // Step onto event 1001 at (5, 4) [idx 49]
     s = step(s, { type: 'MOVE', dir: 'up' });
+    expect(s.pendingCutscene).toBe('1001');
+
+    s = step(s, { type: 'FINISH_CUTSCENE', cutsceneId: '1001' });
     expect(s.flags.f10_ambush_triggered).toBe(true);
-    expect(s.floors[10][7][5].kind).toBe('door_iron');
-    s = step(s, { type: 'DIALOG_CLOSE' });
+    // Captain moved to (5, 0) [idx 5]
+    expect(s.floors[10][0][5].monsterId).toBe('monster08');
+    // 4 green gates locked at 27 (5,2), 36 (3,3), 40 (7,3), 71 (5,6)
+    expect(s.floors[10][2][5].kind).toBe('door_green');
+    expect(s.floors[10][6][5].kind).toBe('door_green');
 
-    // Move up to (5, 5) then defeat Skeleton Captain at (5, 4)
-    s = moveSeq(s, ['up', 'up']);
+    // Position hero directly below Captain at (5, 1) and defeat him
+    s.hero.pos = { x: 5, y: 1 };
+    s = step(s, { type: 'MOVE', dir: 'up' });
+    expect(s.pendingCutscene).toBe('1003');
+
+    s = step(s, { type: 'FINISH_CUTSCENE', cutsceneId: '1003' });
     expect(s.flags.f10_boss_defeated).toBe(true);
-    expect(s.floors[10][7][5].kind).toBe('floor');
-    expect(s.floors[10][2][5].kind).toBe('floor');
-    expect(s.floors[10][1][3].kind).toBe('floor');
-    expect(s.floors[10][1][7].kind).toBe('floor');
-    s = step(s, { type: 'DIALOG_CLOSE' });
-
-    // Climb to 11F stairs at (5, 0)
-    s = moveSeq(s, ['up', 'up', 'up', 'up']);
-    expect(s.zone1Cleared).toBe(true);
+    // 11F stairs spawned at (5, 10) [idx 115] and side vaults populated
+    expect(s.floors[10][10][5].kind).toBe('stairs_up');
+    expect(s.floors[10][2][0].kind).toBe('gem_red');
+    expect(s.floors[10][3][0].kind).toBe('potion_blue');
   });
 });

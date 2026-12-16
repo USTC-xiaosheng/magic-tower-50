@@ -26,6 +26,8 @@ export interface SlashEffect {
   color: string;
 }
 
+export const DEFAULT_TILE_PX = 64;
+
 export class VfxManager {
   private texts: FloatingText[] = [];
   private particles: Particle[] = [];
@@ -33,49 +35,61 @@ export class VfxManager {
   private shakeEndAt = 0;
   private shakeIntensity = 0;
 
-  spawnText(tileX: number, tileY: number, text: string, color: string, tilePx = 48): void {
+  spawnText(
+    tileX: number,
+    tileY: number,
+    text: string,
+    color: string,
+    tilePx = DEFAULT_TILE_PX,
+  ): void {
     const now = performance.now();
     this.texts.push({
       x: tileX * tilePx + tilePx / 2,
-      y: tileY * tilePx + 12,
+      y: tileY * tilePx + 14,
       text,
       color,
       bornAt: now,
-      duration: 900,
+      duration: 950,
     });
   }
 
-  spawnBurst(tileX: number, tileY: number, color: string, count = 12, tilePx = 48): void {
+  spawnBurst(
+    tileX: number,
+    tileY: number,
+    color: string,
+    count = 14,
+    tilePx = DEFAULT_TILE_PX,
+  ): void {
     const now = performance.now();
     const cx = tileX * tilePx + tilePx / 2;
     const cy = tileY * tilePx + tilePx / 2;
     for (let i = 0; i < count; i++) {
       const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-      const speed = 45 + Math.random() * 85;
+      const speed = 55 + Math.random() * 110;
       this.particles.push({
         x: cx,
         y: cy,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 18,
-        size: 2.5 + Math.random() * 2.5,
+        vy: Math.sin(angle) * speed - 24,
+        size: 3 + Math.random() * 3.5,
         color,
         bornAt: now,
-        duration: 380 + Math.random() * 220,
+        duration: 400 + Math.random() * 240,
       });
     }
   }
 
-  spawnSlash(tileX: number, tileY: number, color = '#fef08a', tilePx = 48): void {
+  spawnSlash(tileX: number, tileY: number, color = '#fef08a', tilePx = DEFAULT_TILE_PX): void {
     this.slashes.push({
       x: tileX * tilePx + tilePx / 2,
       y: tileY * tilePx + tilePx / 2,
       bornAt: performance.now(),
-      duration: 210,
+      duration: 230,
       color,
     });
   }
 
-  triggerShake(intensity = 4, durationMs = 180): void {
+  triggerShake(intensity = 5, durationMs = 200): void {
     this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
     this.shakeEndAt = Math.max(this.shakeEndAt, performance.now() + durationMs);
   }
@@ -85,7 +99,7 @@ export class VfxManager {
       this.shakeIntensity = 0;
       return { dx: 0, dy: 0 };
     }
-    const remaining = (this.shakeEndAt - now) / 180;
+    const remaining = (this.shakeEndAt - now) / 200;
     const amp = this.shakeIntensity * Math.min(1, remaining);
     return {
       dx: (Math.random() * 2 - 1) * amp,
@@ -101,18 +115,18 @@ export class VfxManager {
       ctx.save();
       ctx.globalAlpha = 1 - t;
       ctx.strokeStyle = s.color;
-      ctx.lineWidth = 4 * (1 - t * 0.5);
+      ctx.lineWidth = 5 * (1 - t * 0.45);
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(s.x - 16, s.y - 16);
-      ctx.lineTo(s.x - 16 + 32 * Math.min(1, t * 1.8), s.y - 16 + 32 * Math.min(1, t * 1.8));
+      ctx.moveTo(s.x - 22, s.y - 22);
+      ctx.lineTo(s.x - 22 + 44 * Math.min(1, t * 1.8), s.y - 22 + 44 * Math.min(1, t * 1.8));
       ctx.stroke();
 
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(s.x + 14, s.y - 14);
-      ctx.lineTo(s.x + 14 - 28 * Math.min(1, t * 1.8), s.y - 14 + 28 * Math.min(1, t * 1.8));
+      ctx.moveTo(s.x + 20, s.y - 20);
+      ctx.lineTo(s.x + 20 - 40 * Math.min(1, t * 1.8), s.y - 20 + 40 * Math.min(1, t * 1.8));
       ctx.stroke();
       ctx.restore();
     }
@@ -123,7 +137,7 @@ export class VfxManager {
       const elapsedSec = (now - p.bornAt) / 1000;
       const t = (now - p.bornAt) / p.duration;
       const px = p.x + p.vx * elapsedSec;
-      const py = p.y + p.vy * elapsedSec + 120 * elapsedSec * elapsedSec;
+      const py = p.y + p.vy * elapsedSec + 150 * elapsedSec * elapsedSec;
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - t);
       ctx.fillStyle = p.color;
@@ -135,15 +149,15 @@ export class VfxManager {
     this.texts = this.texts.filter((ft) => now - ft.bornAt < ft.duration);
     for (const ft of this.texts) {
       const t = (now - ft.bornAt) / ft.duration;
-      const y = ft.y - t * 26;
+      const y = ft.y - t * 34;
       const alpha = t < 0.7 ? 1 : (1 - t) / 0.3;
       ctx.save();
       ctx.globalAlpha = Math.max(0, alpha);
-      ctx.font = 'bold 13px "Segoe UI", "Microsoft YaHei", sans-serif';
+      ctx.font = 'bold 16px "Segoe UI", "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(10, 12, 18, 0.92)';
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = 'rgba(10, 12, 18, 0.94)';
       ctx.strokeText(ft.text, ft.x, y);
       ctx.fillStyle = ft.color;
       ctx.fillText(ft.text, ft.x, y);

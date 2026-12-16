@@ -2,11 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { createInitialState } from '../src/core/engine';
 import { findSafePath } from '../src/core/pathfinding';
 
-describe('Safe BFS click-to-move pathfinding', () => {
-  it('finds a shortest path to a reachable pickup on 1F', () => {
+describe('Safe BFS click-to-move pathfinding on authentic 1F', () => {
+  it('finds a shortest path to the 1F yellow key at (4, 9) from spawn (5, 10)', () => {
     const state = createInitialState();
     const grid = state.floors[1];
-    // Hero starts at (5, 10); yellow key is at (4, 9)
     const path = findSafePath(grid, state.hero.pos, { x: 4, y: 9 });
     expect(path).not.toBeNull();
     expect(path!.directions.length).toBe(2);
@@ -16,18 +15,17 @@ describe('Safe BFS click-to-move pathfinding', () => {
   it('never routes through monsters or locked doors as intermediate steps', () => {
     const state = createInitialState();
     const grid = state.floors[1];
-    // (0, 0) is UP stairs behind slimes at row 0 (2,0)-(4,0) and yellow door at (7,5)
-    // From (5, 10), (0, 0) is unreachable without passing through a door and monsters
+    // (0, 0) UP stairs is behind yellow doors and slimes
     const path = findSafePath(grid, state.hero.pos, { x: 0, y: 0 });
     expect(path).toBeNull();
   });
 
-  it('allows clicking a locked door or monster as the final step when safely reachable', () => {
+  it('allows clicking a locked yellow door as the final step when reachable', () => {
     const state = createInitialState();
     const grid = state.floors[1];
-    // Yellow door at (6, 5) is reachable from (5, 10) via open central hall
-    const path = findSafePath(grid, state.hero.pos, { x: 6, y: 5 });
+    // Yellow door at (5, 8) is directly above the 1F starting foyer
+    const path = findSafePath(grid, state.hero.pos, { x: 5, y: 8 });
     expect(path).not.toBeNull();
-    expect(path!.points[path!.points.length - 1]).toEqual({ x: 6, y: 5 });
+    expect(path!.points[path!.points.length - 1]).toEqual({ x: 5, y: 8 });
   });
 });

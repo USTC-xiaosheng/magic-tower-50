@@ -22,6 +22,8 @@ function isSafePassable(tile: Tile): boolean {
     case 'gem_blue':
     case 'potion_red':
     case 'potion_blue':
+    case 'compass':
+    case 'notepad':
     case 'sword_iron':
     case 'shield_iron':
       return true;
@@ -34,7 +36,9 @@ function isSafePassable(tile: Tile): boolean {
  * Tiles the hero can step onto or bump into as the *final* destination of a click.
  */
 function isValidDestination(tile: Tile): boolean {
-  if (tile.kind === 'wall') return false;
+  if (tile.kind === 'wall' || tile.kind === 'shop_left' || tile.kind === 'shop_right') {
+    return false;
+  }
   return true;
 }
 
@@ -43,11 +47,6 @@ export interface PathResult {
   points: Position[];
 }
 
-/**
- * Shortest safe path on an 11x11 floor using BFS.
- * - Intermediate steps never walk through monsters, doors, stairs, NPCs, or shops.
- * - The final target tile may be any non-wall tile (floor, pickup, stairs, monster, door, NPC, shop, hidden wall).
- */
 export function findSafePath(grid: Tile[][], start: Position, target: Position): PathResult | null {
   if (
     target.x < 0 ||

@@ -11,7 +11,7 @@
         <div class="brand">
           <div>
             <h1>魔塔 50 层</h1>
-            <span class="subtitle">CLASSIC 50F REMAKE</span>
+            <span class="subtitle">CLASSIC 50F · v0.4.0</span>
           </div>
           <span class="badge" id="floor-badge">1F</span>
         </div>
@@ -31,17 +31,23 @@
         </section>
 
         <section class="card">
-          <h2>钥匙</h2>
+          <h2>钥匙与宝物</h2>
           <div class="key-grid">
             <div class="key-item key-yellow"><span>黄</span><strong id="key-yellow">0</strong></div>
             <div class="key-item key-blue"><span>蓝</span><strong id="key-blue">0</strong></div>
             <div class="key-item key-red"><span>红</span><strong id="key-red">0</strong></div>
+          </div>
+          <div class="relic-row">
+            <span id="relic-compass" class="relic-chip">风之罗盘</span>
+            <span id="relic-book" class="relic-chip">怪物手册</span>
+            <span id="relic-notepad" class="relic-chip">记事本</span>
           </div>
         </section>
 
         <section class="card">
           <h2>风之罗盘（已达楼层）</h2>
           <div id="floor-warp" class="floor-warp"></div>
+          <p id="compass-lock-hint" class="hint">在 1F 左下角密室拾取风之罗盘后解锁传送</p>
         </section>
 
         <section class="card controls-card">
@@ -58,12 +64,12 @@
             <button id="btn-save" type="button">存档 (F5)</button>
             <button id="btn-load" type="button">读档 (F9)</button>
           </div>
-          <p class="hint">方向键 / WASD 或鼠标点击自动寻路，Z 无限撤回</p>
+          <p class="hint">方向键 / WASD 或鼠标点击寻路，Z 无限撤回</p>
         </section>
       </aside>
 
       <main class="stage-wrap">
-        <canvas id="game-canvas" width="528" height="528"></canvas>
+        <canvas id="game-canvas" width="704" height="704"></canvas>
 
         <div id="shop-modal" class="modal hidden" role="dialog" aria-modal="true">
           <div class="modal-card">
@@ -78,10 +84,15 @@
           </div>
         </div>
 
-        <div id="dialog-modal" class="modal hidden" role="dialog" aria-modal="true">
-          <div class="modal-card">
-            <h3 id="dialog-speaker">对话</h3>
-            <p class="modal-body" id="dialog-text"></p>
+        <div id="dialog-modal" class="modal modal-bottom hidden" role="dialog" aria-modal="true">
+          <div class="modal-card dialog-card">
+            <div class="dialog-header">
+              <img id="dialog-portrait" class="dialog-portrait hidden" alt="" />
+              <div>
+                <h3 id="dialog-speaker">对话</h3>
+                <p class="modal-body" id="dialog-text"></p>
+              </div>
+            </div>
             <div id="dialog-choices" class="modal-actions"></div>
           </div>
         </div>

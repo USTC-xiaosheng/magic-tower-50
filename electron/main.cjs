@@ -3,11 +3,11 @@ const path = require('path');
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1240,
-    height: 780,
-    minWidth: 1024,
-    minHeight: 680,
-    backgroundColor: '#121318',
+    width: 1400,
+    height: 840,
+    minWidth: 1260,
+    minHeight: 780,
+    backgroundColor: '#0b0e14',
     title: '魔塔 50 层 · Magic Tower 50',
     webPreferences: {
       contextIsolation: true,
